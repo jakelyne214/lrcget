@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Local archive of built installers, organized by version (not distributed via git —
+# these are attached to GitHub Releases instead)
+/releases/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
