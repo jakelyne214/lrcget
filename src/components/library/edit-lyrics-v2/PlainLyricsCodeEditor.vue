@@ -26,7 +26,7 @@
       </div>
     </div>
 
-    <div class="flex flex-col w-fit self-end bg-neutral-50 dark:bg-neutral-900 rounded-lg">
+    <div class="flex flex-col w-fit self-end glass-surface rounded-lg">
       <div class="toolbar px-2 py-1 flex items-stretch gap-1">
         <button
           class="button button-normal px-1.5 py-0.5 text-sm rounded-full"

@@ -145,7 +145,7 @@ const handleFocusOut = event => {
 
 <style scoped>
 .speed-trigger {
-  @apply inline-flex h-7 min-w-[4.5rem] items-center justify-between gap-2 rounded-full border border-neutral-300 bg-white px-2.5 text-xs font-semibold tabular-nums text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700;
+  @apply inline-flex h-7 min-w-[4.5rem] items-center justify-between gap-2 rounded-full border border-black/10 bg-black/5 px-2.5 text-xs font-semibold tabular-nums text-neutral-700 transition hover:bg-black/10 dark:border-white/10 dark:bg-white/[0.07] dark:text-neutral-200 dark:hover:bg-white/[0.12];
 }
 
 .speed-trigger:focus-visible,
@@ -158,7 +158,7 @@ const handleFocusOut = event => {
 }
 
 .speed-option {
-  @apply flex h-8 w-full items-center justify-between rounded px-2.5 text-xs font-medium tabular-nums text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-700;
+  @apply flex h-8 w-full items-center justify-between rounded px-2.5 text-xs font-medium tabular-nums text-neutral-700 hover:bg-black/10 dark:text-neutral-200 dark:hover:bg-white/10;
 }
 
 .speed-option-selected {

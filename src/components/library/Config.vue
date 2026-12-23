@@ -75,6 +75,30 @@
           </div>
         </div>
 
+        <div class="flex flex-col mb-4">
+          <label class="block mb-2 child-label">Lyrics display</label>
+
+          <div class="flex gap-4">
+            <RadioButton
+              id="lyrics-layout-ticker"
+              v-model="lyricsLayout"
+              name="lyrics-layout"
+              value="ticker"
+            >
+              Bar at the bottom
+            </RadioButton>
+
+            <RadioButton
+              id="lyrics-layout-side"
+              v-model="lyricsLayout"
+              name="lyrics-layout"
+              value="side"
+            >
+              Side panel
+            </RadioButton>
+          </div>
+        </div>
+
         <div class="flex flex-col">
           <label class="block mb-2 child-label" for="lrclib-instance">LRCLIB instance</label>
           <input
@@ -107,9 +131,7 @@
         <a href="#" class="link hidden" @click="refreshLibrary"
           >Scan for new and modified tracks...</a
         >
-        <a href="#" class="link" @click="fullScanLibrary"
-          >Reset library and perform full scan...</a
-        >
+        <a href="#" class="link" @click="fullScanLibrary">Reset library and perform full scan...</a>
         <a href="#" class="link" @click="manageDirectories"
           >Add and remove scanning directories...</a
         >
@@ -127,11 +149,13 @@ import { invoke } from '@tauri-apps/api/core'
 import { ref, watch } from 'vue'
 import { useGlobalState } from '../../composables/global-state'
 import { usePlayer } from '@/composables/player.js'
+import { useLyricsDisplay } from '@/composables/lyrics-display.js'
 import RadioButton from '@/components/common/RadioButton.vue'
 import CheckboxButton from '@/components/common/CheckboxButton.vue'
 
 const { setThemeMode, setLrclibInstance } = useGlobalState()
 const { volume } = usePlayer()
+const { layout: lyricsLayout } = useLyricsDisplay()
 
 const emit = defineEmits(['close', 'refreshLibrary', 'fullScanLibrary', 'manageDirectories'])
 

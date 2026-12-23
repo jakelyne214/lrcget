@@ -45,6 +45,8 @@
             :end-timestamp-text="formatTimestampMs(line.end_ms)"
             :set-line-input-ref="setLineInputRef"
             :progress-ms="progressMs"
+            :show-romaji="showRomaji"
+            :show-translation="showTranslation"
             @mouseenter="hoveredLineIndex = index"
             @mouseleave="hoveredLineIndex = null"
             @select="selectLine"
@@ -56,6 +58,9 @@
             @sync-end="handleSyncEnd"
             @rewind-end="handleRewindEnd"
             @forward-end="handleForwardEnd"
+            @snap-end-to-next="handleSnapEndToNext"
+            @update-romaji="(idx, value) => emit('update-romaji', idx, value)"
+            @update-translation="(idx, value) => emit('update-translation', idx, value)"
             @delete-line="handleDeleteLine"
             @start-edit="startEditingLine"
             @save-edit="saveEditingLine"
@@ -82,7 +87,7 @@
     <!-- Floating bulk actions toolbar -->
     <div
       v-if="hasMultiSelection"
-      class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-lg"
+      class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-full glass-surface-strong"
     >
       <span class="text-xs text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
         {{ selectedLineIndices.length }} lines selected
@@ -158,10 +163,20 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  showRomaji: {
+    type: Boolean,
+    default: false,
+  },
+  showTranslation: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits([
   'update:modelValue',
+  'update-romaji',
+  'update-translation',
   'update:selected-line-index',
   'update:selected-line-indices',
   'play-line',
@@ -172,6 +187,7 @@ const emit = defineEmits([
   'sync-end',
   'rewind-end',
   'forward-end',
+  'snap-end-to-next',
   'delete-line',
   'bulk-rewind-lines',
   'bulk-forward-lines',
@@ -334,12 +350,16 @@ const scrollLineIntoView = index => {
 }
 
 const rowClass = index => {
-  if (isLineRowSelected(index) || props.selectedLineIndex === index || editingLineIndex.value === index) {
-    return 'bg-neutral-100 dark:bg-neutral-800'
+  if (
+    isLineRowSelected(index) ||
+    props.selectedLineIndex === index ||
+    editingLineIndex.value === index
+  ) {
+    return 'bg-hoa-100/50 dark:bg-hoa-1100/15'
   }
 
   if (hoveredLineIndex.value === index) {
-    return 'bg-neutral-50 dark:bg-neutral-800/50'
+    return 'bg-black/5 dark:bg-white/5'
   }
 
   return 'bg-transparent'
@@ -360,7 +380,11 @@ const getEndTimestampDiffDirection = index => {
   const lineEndMs = props.modelValue[index]?.end_ms
   const nextLineStartMs = props.modelValue[index + 1]?.start_ms
 
-  if (!Number.isFinite(lineEndMs) || !Number.isFinite(nextLineStartMs) || lineEndMs === nextLineStartMs) {
+  if (
+    !Number.isFinite(lineEndMs) ||
+    !Number.isFinite(nextLineStartMs) ||
+    lineEndMs === nextLineStartMs
+  ) {
     return null
   }
 
@@ -405,6 +429,10 @@ const handleRewindEnd = index => {
 
 const handleForwardEnd = index => {
   emitLineAction('forward-end', index)
+}
+
+const handleSnapEndToNext = index => {
+  emitLineAction('snap-end-to-next', index)
 }
 
 const handleDeleteLine = index => {

@@ -1,7 +1,7 @@
 <template>
   <div
     id="library-header"
-    class="px-4 py-2 h-12 flex justify-between gap-4 flex-none items-stretch"
+    class="glass-surface mx-3 mt-3 rounded-2xl px-4 py-2 h-12 flex justify-between gap-4 flex-none items-stretch"
   >
     <div class="flex-1 ml-2">
       <MiniSearch :active-tab="props.activeTab" />
@@ -196,6 +196,39 @@
         </template>
       </VDropdown>
 
+      <div
+        v-if="hasSyncedLyricsPlaying"
+        class="flex items-center gap-1 h-full px-1 rounded-full bg-black/5 dark:bg-white/5"
+      >
+        <button
+          type="button"
+          class="button p-0 rounded-full h-7 w-7 flex items-center justify-center"
+          :class="showLyrics ? 'button-primary' : 'button-normal'"
+          title="Mostrar/ocultar letra"
+          @click="toggleShowLyrics"
+        >
+          <SubtitlesOutline class="text-sm" />
+        </button>
+        <button
+          v-if="hasAnyRomajiPlaying"
+          type="button"
+          class="glass-chip"
+          :class="{ 'glass-chip-active': showRomaji }"
+          @click="toggleRomaji"
+        >
+          Romaji
+        </button>
+        <button
+          v-if="hasAnyTranslationPlaying"
+          type="button"
+          class="glass-chip"
+          :class="{ 'glass-chip-active': showTranslation }"
+          @click="toggleTranslation"
+        >
+          Traducción
+        </button>
+      </div>
+
       <VDropdown theme="lrcget-dropdown" placement="top-end" class="h-full aspect-square">
         <button class="button button-normal h-full aspect-square rounded-full">
           <DotsVertical />
@@ -240,14 +273,39 @@ import DotsVertical from '~icons/mdi/dots-vertical'
 import Refresh from '~icons/mdi/refresh'
 import FolderMultiple from '~icons/mdi/folder-multiple'
 import Export from '~icons/mdi/export'
+import SubtitlesOutline from '~icons/mdi/subtitles-outline'
 import CheckboxButton from '@/components/common/CheckboxButton.vue'
 import { useDownloader } from '@/composables/downloader.js'
 import { useExporter } from '@/composables/export.js'
 import { useExportPreferences } from '@/composables/export-preferences.js'
 import MiniSearch from './MiniSearch.vue'
 import { useDownloadOptions, useDownloadTrigger } from '@/composables/download-options.js'
+import { usePlayer } from '@/composables/player.js'
+import { useLyricsDisplay } from '@/composables/lyrics-display.js'
+import { useSyncedLyricsLines } from '@/composables/now-playing/useSyncedLyricsLines.js'
 
-const props = defineProps(['activeTab'])
+const { playingTrack, progress } = usePlayer()
+const {
+  showLyrics,
+  showRomaji,
+  showTranslation,
+  toggleShowLyrics,
+  toggleRomaji,
+  toggleTranslation,
+} = useLyricsDisplay()
+
+const lyricsfile = computed(() => playingTrack.value?.lyricsfile ?? null)
+const {
+  syncedLines,
+  hasAnyRomaji: hasAnyRomajiPlaying,
+  hasAnyTranslation: hasAnyTranslationPlaying,
+} = useSyncedLyricsLines({ lyricsfile, progress })
+
+const hasSyncedLyricsPlaying = computed(
+  () => !playingTrack.value?.instrumental && syncedLines.value.length > 0
+)
+
+const props = defineProps({ activeTab: { type: String, default: '' } })
 const emit = defineEmits([
   'changeActiveTab',
   'showConfig',
@@ -363,7 +421,7 @@ const {
 }
 
 .dropdown-item {
-  @apply flex items-center px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded cursor-pointer h-8 gap-1 w-full;
+  @apply flex items-center px-2 py-1 hover:bg-black/10 dark:hover:bg-white/10 rounded cursor-pointer h-8 gap-1 w-full;
 }
 
 .dropdown-label {

@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
+// player.js listens for Tauri events at module scope; without this mock, importing
+// any component that pulls in usePlayer() (e.g. LibraryHeader.vue) throws in Node.
+vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn().mockResolvedValue(() => {}) }))
 vi.mock('../components/library/track-list/TrackItem.vue', () => ({ default: {} }))
 vi.mock('../components/library/MiniSearch.vue', () => ({ default: {} }))
 beforeEach(() => {

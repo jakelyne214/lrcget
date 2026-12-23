@@ -114,6 +114,16 @@ export const normalizeSyncedLine = (line, fallbackText = '') => {
     normalizedLine.end_ms = Math.max(0, Math.round(line.end_ms))
   }
 
+  const romaji = normalizeNonEmpty(line?.romaji)
+  if (romaji) {
+    normalizedLine.romaji = romaji
+  }
+
+  const translation = normalizeNonEmpty(line?.translation)
+  if (translation) {
+    normalizedLine.translation = translation
+  }
+
   return normalizedLine
 }
 
@@ -217,6 +227,68 @@ export const parseLyricsfile = lyricsfileContent => {
     isInstrumental,
     document,
   }
+}
+
+// Builds a throwaway lyricsfile YAML document that interleaves each synced
+// line with its romaji and/or translation as extra lines sharing the same
+// timestamp (e.g. [00:15.20]original / [00:15.20]romaji / [00:15.20]translation).
+// This is only ever used as an ephemeral override passed to the export
+// command for a single export call — it is never saved back to the track's
+// stored lyricsfile, so the user's own romaji/translation data is untouched.
+export const buildMergedLyricsfileForExport = ({
+  track,
+  syncedLines,
+  includeRomaji = false,
+  includeTranslation = false,
+}) => {
+  const normalizedSyncedLines = cloneSyncedLines(syncedLines)
+
+  const mergedLines = []
+  for (const line of normalizedSyncedLines) {
+    if (!Number.isFinite(line.start_ms)) {
+      continue
+    }
+
+    mergedLines.push({ text: line.text || '', start_ms: line.start_ms, end_ms: line.end_ms })
+
+    if (includeRomaji && line.romaji) {
+      mergedLines.push({ text: line.romaji, start_ms: line.start_ms, end_ms: line.end_ms })
+    }
+
+    if (includeTranslation && line.translation) {
+      mergedLines.push({ text: line.translation, start_ms: line.start_ms, end_ms: line.end_ms })
+    }
+  }
+
+  const metadata = {
+    title: track?.title || '',
+    artist: track?.artist_name || '',
+    instrumental: false,
+  }
+
+  const album = normalizeNonEmpty(track?.album_name)
+  if (album) {
+    metadata.album = album
+  }
+
+  const durationMs = durationToMs(track?.duration)
+  if (durationMs) {
+    metadata.duration_ms = durationMs
+  }
+
+  const plain = normalizeNonEmpty(
+    mergedLines
+      .map(line => line.text)
+      .filter(Boolean)
+      .join('\n')
+  )
+
+  return YAML.stringify({
+    version: LYRICSFILE_VERSION,
+    metadata,
+    lines: mergedLines.length > 0 ? mergedLines : null,
+    plain,
+  })
 }
 
 export const normalizeLrclibLyrics = item => {

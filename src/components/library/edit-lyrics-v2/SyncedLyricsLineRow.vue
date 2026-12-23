@@ -1,154 +1,201 @@
 <template>
   <div
     ref="rowElement"
-    class="group flex items-center gap-2 px-4 py-1.5 rounded-md transition-colors h-9 select-none"
+    class="group rounded-md transition-colors select-none"
     :class="rowClass"
     @mouseenter="emit('mouseenter', index)"
     @mouseleave="emit('mouseleave')"
     @click="emit('select', index)"
     @mousedown="handleMouseDown"
   >
-    <div class="flex items-center gap-1 w-[3.5rem]">
-      <button
-        v-show="isLineControlsVisible"
-        class="button p-1 rounded-full text-sm h-6 w-6"
-        :class="line.start_ms ? 'button-normal' : 'button-disabled'"
-        :disabled="!line.start_ms"
-        title="Play line"
-        @click.stop="emit('play-line', index)"
-      >
-        <Play />
-      </button>
-      <button
-        v-show="isLineControlsVisible"
-        class="button button-primary p-1 rounded-full text-sm h-6 w-6"
-        :title="syncLineTitle"
-        @click.stop="emit('sync-line', index)"
-      >
-        <Equal />
-      </button>
-    </div>
-
-    <div class="relative flex-none">
-      <button
-        v-show="isLineControlsVisible && line.start_ms"
-        class="button p-0.5 rounded-full text-xs h-5 w-5 bg-hoa-100 dark:bg-hoa-1500 text-hoa-800/70 dark:text-hoa-200/70 absolute -left-1.5 top-1/2 -translate-y-1/2 z-10"
-        :title="rewindLineTitle"
-        @click.stop="emit('rewind-line', index)"
-      >
-        <Rewind />
-      </button>
-      <div
-        class="px-3 py-0.5 text-xs font-mono rounded-full bg-hoa-100 dark:bg-hoa-1500 text-hoa-1300 dark:text-hoa-200 min-w-[5.75rem] text-center"
-        :class="{ 'font-bold': isLinePlaying }"
-      >
-        {{ timestampText }}
-      </div>
-      <button
-        v-show="isLineControlsVisible && line.start_ms"
-        class="button p-0.5 rounded-full text-xs h-5 w-5 bg-hoa-100 dark:bg-hoa-1500 text-hoa-800/70 dark:text-hoa-200/70 absolute -right-1.5 top-1/2 -translate-y-1/2 z-10"
-        :title="forwardLineTitle"
-        @click.stop="emit('forward-line', index)"
-      >
-        <Forward />
-      </button>
-    </div>
-
-    <input
-      v-if="isEditing"
-      :ref="setLineInputRef"
-      v-model="editingTextProxy"
-      class="grow h-full px-2 rounded-md border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 outline-none"
-      :class="{ 'font-bold': isLinePlaying }"
-      @blur="emit('save-edit')"
-      @keydown.enter.prevent="emit('save-edit')"
-      @keydown.esc.prevent="emit('cancel-edit')"
-    />
-
-    <div
-      v-else
-      class="grow min-h-7 flex items-center px-2 rounded-md cursor-text"
-      :class="isLinePlaying ? 'font-bold text-neutral-900 dark:text-white' : 'text-neutral-600 dark:text-neutral-400'"
-      @click="emit('select', index)"
-      @dblclick="emit('start-edit', index)"
-    >
-      <span
-        class="mr-2 shrink-0 inline-block w-2 h-2 rounded-full border"
-        :class="
-          hasWordSync
-            ? 'bg-emerald-500 border-emerald-500 dark:bg-emerald-400 dark:border-emerald-400'
-            : 'bg-neutral-300 border-neutral-400 dark:bg-neutral-600 dark:border-neutral-500'
-        "
-        :title="hasWordSync ? 'Word synced' : 'Word not synced'"
-        :aria-label="hasWordSync ? 'Word synced' : 'Word not synced'"
-      />
-
-      <template v-if="hasWordSync">
-        <span
-          v-for="(word, wordIndex) in line.words"
-          :key="wordIndex"
-          class="whitespace-pre-wrap"
-          :class="{
-            'text-yellow-600 dark:text-yellow-300 font-bold': wordIndex === currentWordIndex,
-          }"
-        >
-          {{ word.text }}
-        </span>
-      </template>
-      <template v-else>
-        {{ line.text || ' ' }}
-      </template>
-    </div>
-
-    <div class="flex-none flex gap-3">
-      <div class="relative flex items-center">
+    <div class="flex items-center gap-2 px-4 py-1.5 h-9">
+      <div class="flex items-center gap-1 w-[3.5rem]">
         <button
-          v-show="isLineControlsVisible && line.end_ms"
-          class="button p-0.5 rounded-full text-xs h-5 w-5 bg-neutral-200 dark:bg-neutral-700 text-neutral-600/70 dark:text-neutral-300/70 absolute -left-1.5 top-1/2 -translate-y-1/2 z-10"
-          :title="rewindEndTitle"
-          @click.stop="emit('rewind-end', index)"
+          v-show="isLineControlsVisible"
+          class="button p-1 rounded-full text-sm h-6 w-6"
+          :class="line.start_ms ? 'button-normal' : 'button-disabled'"
+          :disabled="!line.start_ms"
+          title="Play line"
+          @click.stop="emit('play-line', index)"
+        >
+          <Play />
+        </button>
+        <button
+          v-show="isLineControlsVisible"
+          class="button button-primary p-1 rounded-full text-sm h-6 w-6"
+          :title="syncLineTitle"
+          @click.stop="emit('sync-line', index)"
+        >
+          <Equal />
+        </button>
+      </div>
+
+      <div class="relative flex-none">
+        <button
+          v-show="isLineControlsVisible && line.start_ms"
+          class="button p-0.5 rounded-full text-xs h-5 w-5 bg-hoa-100 dark:bg-hoa-1500 text-hoa-800/70 dark:text-hoa-200/70 absolute -left-1.5 top-1/2 -translate-y-1/2 z-10"
+          :title="rewindLineTitle"
+          @click.stop="emit('rewind-line', index)"
         >
           <Rewind />
         </button>
         <div
-          v-show="isLineControlsVisible || hasEndTimestampDiffDirection"
-          class="px-3 py-0.5 text-xs font-mono rounded-full min-w-[5.75rem] text-center"
-          :class="endTimestampPillClass"
-          :title="endTimestampPillTitle"
+          class="px-3 py-0.5 text-xs font-mono rounded-full bg-hoa-100 dark:bg-hoa-1500 text-hoa-1300 dark:text-hoa-200 min-w-[5.75rem] text-center"
+          :class="{ 'font-bold': isLinePlaying }"
         >
-          {{ endTimestampText }}
+          {{ timestampText }}
         </div>
         <button
-          v-show="isLineControlsVisible && line.end_ms"
-          class="button p-0.5 rounded-full text-xs h-5 w-5 bg-neutral-200 dark:bg-neutral-700 text-neutral-600/70 dark:text-neutral-300/70 absolute -right-1.5 top-1/2 -translate-y-1/2 z-10"
-          :title="forwardEndTitle"
-          @click.stop="emit('forward-end', index)"
+          v-show="isLineControlsVisible && line.start_ms"
+          class="button p-0.5 rounded-full text-xs h-5 w-5 bg-hoa-100 dark:bg-hoa-1500 text-hoa-800/70 dark:text-hoa-200/70 absolute -right-1.5 top-1/2 -translate-y-1/2 z-10"
+          :title="forwardLineTitle"
+          @click.stop="emit('forward-line', index)"
         >
           <Forward />
         </button>
       </div>
 
-      <div class="h-6 w-6 mr-4 shrink-0">
+      <input
+        v-if="isEditing"
+        :ref="setLineInputRef"
+        v-model="editingTextProxy"
+        class="grow h-full px-2 rounded-md border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 outline-none"
+        :class="{ 'font-bold': isLinePlaying }"
+        @blur="emit('save-edit')"
+        @keydown.enter.prevent="emit('save-edit')"
+        @keydown.esc.prevent="emit('cancel-edit')"
+      />
+
+      <div
+        v-else
+        class="grow min-h-7 flex items-center px-2 rounded-md cursor-text"
+        :class="
+          isLinePlaying
+            ? 'font-bold text-neutral-900 dark:text-white'
+            : 'text-neutral-600 dark:text-neutral-400'
+        "
+        @click="emit('select', index)"
+        @dblclick="emit('start-edit', index)"
+      >
+        <span
+          class="mr-2 shrink-0 inline-block w-2 h-2 rounded-full border"
+          :class="
+            hasWordSync
+              ? 'bg-emerald-500 border-emerald-500 dark:bg-emerald-400 dark:border-emerald-400'
+              : 'bg-neutral-300 border-neutral-400 dark:bg-neutral-600 dark:border-neutral-500'
+          "
+          :title="hasWordSync ? 'Word synced' : 'Word not synced'"
+          :aria-label="hasWordSync ? 'Word synced' : 'Word not synced'"
+        />
+
+        <template v-if="hasWordSync">
+          <span
+            v-for="(word, wordIndex) in line.words"
+            :key="wordIndex"
+            class="whitespace-pre-wrap"
+            :class="{
+              'text-yellow-600 dark:text-yellow-300 font-bold': wordIndex === currentWordIndex,
+            }"
+          >
+            {{ word.text }}
+          </span>
+        </template>
+        <template v-else>
+          {{ line.text || ' ' }}
+        </template>
+      </div>
+
+      <div class="flex-none flex gap-3">
+        <div class="relative flex items-center">
+          <button
+            v-show="isLineControlsVisible && line.end_ms"
+            class="button p-0.5 rounded-full text-xs h-5 w-5 bg-neutral-200 dark:bg-neutral-700 text-neutral-600/70 dark:text-neutral-300/70 absolute -left-1.5 top-1/2 -translate-y-1/2 z-10"
+            :title="rewindEndTitle"
+            @click.stop="emit('rewind-end', index)"
+          >
+            <Rewind />
+          </button>
+          <button
+            v-show="isLineControlsVisible || hasEndTimestampDiffDirection"
+            type="button"
+            class="px-3 py-0.5 text-xs font-mono rounded-full min-w-[5.75rem] text-center"
+            :class="endTimestampPillClass"
+            :title="endTimestampPillTitle"
+            :disabled="!hasEndTimestampDiffDirection"
+            @click.stop="hasEndTimestampDiffDirection && emit('snap-end-to-next', index)"
+          >
+            {{ endTimestampText }}
+          </button>
+          <button
+            v-show="isLineControlsVisible && line.end_ms"
+            class="button p-0.5 rounded-full text-xs h-5 w-5 bg-neutral-200 dark:bg-neutral-700 text-neutral-600/70 dark:text-neutral-300/70 absolute -right-1.5 top-1/2 -translate-y-1/2 z-10"
+            :title="forwardEndTitle"
+            @click.stop="emit('forward-end', index)"
+          >
+            <Forward />
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 mr-4 shrink-0">
+          <button
+            v-show="isLineControlsVisible"
+            class="button bg-neutral-200 text-neutral-600 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-300 hover:dark:bg-neutral-600 p-1 rounded-full text-sm h-6 w-6"
+            :title="syncEndTitle"
+            @click.stop="emit('sync-end', index)"
+          >
+            <Equal />
+          </button>
+          <button
+            v-show="isLineControlsVisible || hasEndTimestampDiffDirection"
+            class="button p-1 rounded-full text-sm h-6 w-6"
+            :class="
+              hasEndTimestampDiffDirection
+                ? 'bg-hoa-1100 text-white hover:bg-hoa-1200'
+                : 'button-disabled'
+            "
+            :disabled="!hasEndTimestampDiffDirection"
+            title="Fix end timestamp to match next line's start"
+            @click.stop="emit('snap-end-to-next', index)"
+          >
+            <AutoFix />
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 w-[3.5rem] justify-end">
         <button
           v-show="isLineControlsVisible"
-          class="button bg-neutral-200 text-neutral-600 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-300 hover:dark:bg-neutral-600 p-1 rounded-full text-sm h-6 w-6"
-          :title="syncEndTitle"
-          @click.stop="emit('sync-end', index)"
+          class="button p-1 rounded-full text-sm h-6 w-6 bg-neutral-200 hover:bg-neutral-300 dark:bg-neutral-700 hover:dark:bg-neutral-600 text-red-500 dark:text-red-400"
+          title="Delete line"
+          @click.stop="emit('delete-line', index)"
         >
-          <Equal />
+          <Trash />
         </button>
       </div>
     </div>
 
-    <div class="flex items-center gap-1 w-[3.5rem] justify-end">
-      <button
-        v-show="isLineControlsVisible"
-        class="button p-1 rounded-full text-sm h-6 w-6 bg-neutral-200 hover:bg-neutral-300 dark:bg-neutral-700 hover:dark:bg-neutral-600 text-red-500 dark:text-red-400"
-        title="Delete line"
-        @click.stop="emit('delete-line', index)"
-      >
-        <Trash />
-      </button>
+    <div
+      v-if="showRomaji || showTranslation"
+      class="flex flex-col gap-1 pl-[10rem] pr-[9rem] pb-1.5 -mt-1"
+    >
+      <input
+        v-if="showRomaji"
+        v-model="romajiProxy"
+        type="text"
+        placeholder="Romaji"
+        class="w-full text-xs italic px-2 py-0.5 rounded bg-transparent border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 focus:border-neutral-300 dark:focus:border-neutral-600 outline-none text-neutral-500 dark:text-neutral-400"
+        @click.stop
+        @mousedown.stop
+      />
+      <input
+        v-if="showTranslation"
+        v-model="translationProxy"
+        type="text"
+        placeholder="Translation"
+        class="w-full text-xs px-2 py-0.5 rounded bg-transparent border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 focus:border-neutral-300 dark:focus:border-neutral-600 outline-none text-hoa-1300 dark:text-hoa-700"
+        @click.stop
+        @mousedown.stop
+      />
     </div>
   </div>
 </template>
@@ -159,8 +206,8 @@ import Play from '~icons/mdi/play'
 import Equal from '~icons/mdi/equal'
 import Rewind from '~icons/mdi/rewind'
 import Forward from '~icons/mdi/fast-forward'
-import Close from '~icons/mdi/close'
 import Trash from '~icons/mdi/trash-can'
+import AutoFix from '~icons/mdi/auto-fix'
 import {
   syncedEditorShortcutBindings,
   withShortcutTitle,
@@ -211,6 +258,14 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  showRomaji: {
+    type: Boolean,
+    default: false,
+  },
+  showTranslation: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits([
@@ -221,6 +276,8 @@ const emit = defineEmits([
   'play-line',
   'sync-line',
   'rewind-line',
+  'update-romaji',
+  'update-translation',
   'forward-line',
   'delete-line',
   'start-edit',
@@ -230,6 +287,7 @@ const emit = defineEmits([
   'sync-end',
   'rewind-end',
   'forward-end',
+  'snap-end-to-next',
 ])
 
 const rowElement = ref(null)
@@ -267,13 +325,27 @@ const editingTextProxy = computed({
   set: value => emit('update:editing-text', value),
 })
 
+const romajiProxy = computed({
+  get: () => props.line?.romaji || '',
+  set: value => emit('update-romaji', props.index, value),
+})
+
+const translationProxy = computed({
+  get: () => props.line?.translation || '',
+  set: value => emit('update-translation', props.index, value),
+})
+
 const syncLineTitle = withShortcutTitle(
   'Sync line to current playback',
   syncedEditorShortcutBindings,
   'syncLineToPlayback'
 )
 
-const rewindLineTitle = withShortcutTitle('Rewind line by 100ms', syncedEditorShortcutBindings, 'rewindLine')
+const rewindLineTitle = withShortcutTitle(
+  'Rewind line by 100ms',
+  syncedEditorShortcutBindings,
+  'rewindLine'
+)
 
 const forwardLineTitle = withShortcutTitle(
   'Forward line by 100ms',
@@ -306,20 +378,20 @@ const hasEndTimestampDiffDirection = computed(() => {
 const endTimestampPillClass = computed(() => ({
   'bg-neutral-200 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300':
     !hasEndTimestampDiffDirection.value,
-  'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300':
+  'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-950/70 cursor-pointer':
     props.endTimestampDiffDirection === 'before',
-  'bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300':
+  'bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-200 dark:hover:bg-rose-950/70 cursor-pointer':
     props.endTimestampDiffDirection === 'after',
   'opacity-50': !props.line?.end_ms,
 }))
 
 const endTimestampPillTitle = computed(() => {
   if (props.endTimestampDiffDirection === 'before') {
-    return 'End timestamp is before next line start (gap)'
+    return 'End timestamp is before next line start (gap) — click to fix'
   }
 
   if (props.endTimestampDiffDirection === 'after') {
-    return 'End timestamp is after next line start (overlap)'
+    return 'End timestamp is after next line start (overlap) — click to fix'
   }
 
   return 'End timestamp'

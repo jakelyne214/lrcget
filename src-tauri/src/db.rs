@@ -863,6 +863,7 @@ pub fn get_album_by_id(id: i64, db: &Connection) -> Result<PersistentAlbum> {
       albums.id,
       albums.name,
       albums.album_artist_name,
+      albums.image_path,
       COUNT(tracks.id) AS tracks_count
     FROM albums
     JOIN tracks ON tracks.album_id = albums.id
@@ -870,14 +871,15 @@ pub fn get_album_by_id(id: i64, db: &Connection) -> Result<PersistentAlbum> {
     GROUP BY
       albums.id,
       albums.name,
-      albums.album_artist_name
+      albums.album_artist_name,
+      albums.image_path
     LIMIT 1
   "})?;
     let row = statement.query_row([id], |row| {
         Ok(PersistentAlbum {
             id: row.get("id")?,
             name: row.get("name")?,
-            image_path: None,
+            image_path: row.get("image_path")?,
             artist_name: row.get("album_artist_name")?,
             album_artist_name: row.get("album_artist_name")?,
             tracks_count: row.get("tracks_count")?,
@@ -1617,6 +1619,45 @@ pub fn add_album_tx(
     ))?;
     insert_album_fts_tx(row_id, prepare_input(name).as_str(), prepare_input(album_artist_name).as_str(), tx)?;
     Ok(row_id)
+}
+
+pub fn set_album_image_path_tx(
+    album_id: i64,
+    image_path: &str,
+    tx: &rusqlite::Transaction,
+) -> Result<()> {
+    tx.execute(
+        "UPDATE albums SET image_path = ?1 WHERE id = ?2",
+        params![image_path, album_id],
+    )?;
+    Ok(())
+}
+
+/// Albums that don't have a cover yet — used to backfill covers for albums
+/// that predate the cover-art scanner feature, or whose first-seen track had
+/// no cover art available (neither embedded nor a sidecar file) at the time.
+pub fn find_albums_missing_cover(db: &Connection) -> Result<Vec<i64>> {
+    let mut statement = db.prepare("SELECT id FROM albums WHERE image_path IS NULL")?;
+    let mut rows = statement.query([])?;
+    let mut ids = Vec::new();
+
+    while let Some(row) = rows.next()? {
+        ids.push(row.get(0)?);
+    }
+
+    Ok(ids)
+}
+
+/// Any one track's file path for the given album, used to re-attempt cover
+/// art extraction for an album that doesn't have one yet.
+pub fn find_any_track_path_for_album(album_id: i64, db: &Connection) -> Result<Option<String>> {
+    Ok(db
+        .query_row(
+            "SELECT file_path FROM tracks WHERE album_id = ?1 LIMIT 1",
+            params![album_id],
+            |row| row.get(0),
+        )
+        .optional()?)
 }
 
 /// Get track IDs that have lyrics (for mass export)

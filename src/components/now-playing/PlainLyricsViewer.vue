@@ -4,7 +4,7 @@
       <transition name="slide-fade" mode="out-in">
         <div
           v-if="expanded"
-          class="full-viewer absolute bottom-0 left-0 w-full h-[40vh] bg-neutral-50 dark:bg-neutral-900 border-t border-neutral-200/50 dark:border-neutral-800/50 overflow-hidden"
+          class="full-viewer absolute bottom-0 left-0 w-full h-[40vh] glass-surface rounded-t-2xl overflow-hidden"
         >
           <div
             class="relative h-full rounded text-center text-neutral-700 whitespace-pre flex flex-col"
@@ -23,7 +23,7 @@
             </div>
 
             <button
-              class="absolute bottom-2 right-2 flex items-center gap-1 px-3 py-1 rounded text-xs font-bold bg-neutral-100 text-neutral-800 dark:bg-neutral-900 dark:text-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-800 shadow"
+              class="absolute bottom-2 right-2 flex items-center gap-1 px-3 py-1 rounded text-xs font-bold glass-chip"
               type="button"
               :aria-label="copied ? 'Copied' : 'Copy'"
               @click.stop="onCopy"
@@ -36,7 +36,7 @@
       </transition>
 
       <div
-        class="mini-viewer transition cursor-pointer top-0 left-0 w-full h-12 bg-neutral-50 dark:bg-neutral-900 border-t border-neutral-200/50 dark:border-neutral-800/50 flex flex-col"
+        class="mini-viewer transition cursor-pointer top-0 left-0 w-full h-12 glass-surface rounded-t-2xl mb-2 flex flex-col"
         :class="{ 'invisible opacity-0': expanded }"
         @click="expand"
       >
@@ -65,7 +65,7 @@ import ContentCopy from '~icons/mdi/content-copy'
 import { ref, computed } from 'vue'
 import { parseLyricsfile } from '@/utils/lyricsfile.js'
 
-const props = defineProps(['lyricsfile'])
+const props = defineProps({ lyricsfile: { type: String, default: '' } })
 
 const expanded = ref(false)
 const copied = ref(false)
@@ -95,7 +95,7 @@ const onCopy = async () => {
     await navigator.clipboard.writeText(text)
     copied.value = true
     setTimeout(() => (copied.value = false), 1500)
-  } catch (e) {
+  } catch {
     // swallow
   }
 }

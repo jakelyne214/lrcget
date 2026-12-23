@@ -355,6 +355,17 @@ async fn uninitialize_library(app_state: State<'_, AppState>) -> Result<(), Stri
     Ok(())
 }
 
+/// Resolves (and does not create) the directory newly-discovered albums' cover
+/// art is saved to. Returns `None` if the app data directory can't be resolved —
+/// callers treat that as "skip cover art extraction", never as a scan failure.
+fn covers_dir_for(app_handle: &AppHandle) -> Option<std::path::PathBuf> {
+    app_handle
+        .path()
+        .app_data_dir()
+        .ok()
+        .map(|dir| dir.join("covers"))
+}
+
 /// Full wipe and rescan of the library.
 /// Clears tracks, albums, artists tables, resets init flag, and performs a full rescan.
 /// Associated lyricsfiles are preserved (track_id set to NULL) for potential reattachment.
@@ -387,6 +398,7 @@ async fn full_scan_library(
 
     // Clone app_handle for use in the closure
     let app_handle_clone = app_handle.clone();
+    let covers_dir = covers_dir_for(&app_handle);
 
     // Step 3: Run full scan
     let scan_result = tokio::task::block_in_place(|| {
@@ -401,6 +413,7 @@ async fn full_scan_library(
                 let _ = app_handle_clone.emit("scan-progress", progress);
             },
             detection_method,
+            covers_dir.as_deref(),
         )
     })
     .map_err(|err| err.to_string())?;
@@ -433,6 +446,7 @@ async fn scan_library(
 
     // Clone app_handle for use in the closure
     let app_handle_clone = app_handle.clone();
+    let covers_dir = covers_dir_for(&app_handle);
 
     // Run scan synchronously but use block_in_place to not block the runtime
     let scan_result = tokio::task::block_in_place(|| {
@@ -447,6 +461,7 @@ async fn scan_library(
                 let _ = app_handle_clone.emit("scan-progress", progress);
             },
             detection_method,
+            covers_dir.as_deref(),
         )
     })
     .map_err(|err| err.to_string())?;

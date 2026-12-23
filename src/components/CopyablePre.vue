@@ -6,7 +6,7 @@
     ><slot /></pre>
     <div class="absolute top-0 right-0 h-full flex items-center px-1">
       <button
-        class="p-2 rounded bg-white dark:bg-black text-indigo-800 dark:text-indigo-400"
+        class="p-2 rounded bg-white/90 dark:bg-black/60 backdrop-blur text-indigo-800 dark:text-indigo-300"
         @click="copyToClipboard"
       >
         <ContentCopy />

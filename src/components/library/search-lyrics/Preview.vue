@@ -6,7 +6,7 @@
     @close="emit('close')"
   >
     <div
-      class="flex flex-none gap-4 items-center bg-neutral-50 dark:bg-neutral-900 rounded-lg px-4 py-2"
+      class="flex flex-none gap-4 items-center glass-surface rounded-lg px-4 py-2"
     >
       <button
         v-if="status !== 'playing'"
@@ -97,9 +97,11 @@ import { usePlayer } from '@/composables/player.js'
 import Seek from '@/components/now-playing/Seek.vue'
 import { normalizeLrclibLyrics, parseLyricsfile, parseLrcLines } from '@/utils/lyricsfile.js'
 
-const props = defineProps(['track', 'lyrics'])
-const { playingTrack, status, duration, progress, playTrack, pause, resume, stop, seek } =
-  usePlayer()
+const props = defineProps({
+  track: { type: Object, required: true },
+  lyrics: { type: Object, required: true },
+})
+const { status, duration, progress, playTrack, pause, resume, stop, seek } = usePlayer()
 const emit = defineEmits(['close'])
 
 const parsedLyrics = ref(null)

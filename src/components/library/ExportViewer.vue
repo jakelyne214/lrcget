@@ -6,7 +6,7 @@
     @close="checkAndClose"
   >
     <div class="flex flex-col items-center justify-center gap-1">
-      <div class="w-full bg-neutral-50 h-1 rounded">
+      <div class="w-full bg-black/10 dark:bg-white/10 h-1 rounded">
         <div class="bg-hoa-1100 h-1" :style="{ width: progressWidth }" />
       </div>
       <div class="text-[0.7rem] text-neutral-500 dark:text-neutral-500 flex gap-3">
@@ -17,7 +17,7 @@
       </div>
     </div>
 
-    <div class="rounded-lg p-3 bg-white dark:bg-neutral-950 w-full text-xs grow overflow-auto">
+    <div class="rounded-lg p-3 glass-surface w-full text-xs grow overflow-auto">
       <div v-for="(logItem, index) in log" :key="index" class="mb-1">
         <div
           :class="{

@@ -11,6 +11,8 @@
       <EditLyricsV2HeaderActions
         :is-dirty="isDirty"
         :is-exporting="isExporting"
+        :has-any-romaji="hasAnyRomaji"
+        :has-any-translation="hasAnyTranslation"
         @save="saveLyrics"
         @save-and-publish="saveAndPublish"
         @export="exportLyrics"
@@ -50,6 +52,39 @@
         </button>
       </div>
 
+      <div v-if="activeTab === 'synced'" class="inline-flex gap-1 ml-2">
+        <button
+          class="button text-xs px-2.5 h-8 rounded-full"
+          :class="showRomaji ? 'button-primary' : 'button-normal'"
+          title="Show/edit romaji per line"
+          @click="showRomaji = !showRomaji"
+        >
+          Romaji
+        </button>
+        <button
+          class="button text-xs px-2.5 h-8 rounded-full"
+          :class="showTranslation ? 'button-primary' : 'button-normal'"
+          title="Show/edit translation per line"
+          @click="showTranslation = !showTranslation"
+        >
+          Translation
+        </button>
+      </div>
+
+      <button
+        v-if="activeTab === 'synced' && lineEndGapCount > 0"
+        class="button button-normal relative p-1.5 rounded-full text-sm h-8 w-8 ml-2"
+        :title="`Fix ${lineEndGapCount} line-end gap(s)/overlap(s)`"
+        @click="handleFixAllLineEndGaps"
+      >
+        <AutoFix class="text-base" />
+        <span
+          class="absolute -top-1 -right-1 flex items-center justify-center h-4 min-w-[1rem] px-1 rounded-full bg-rose-500 text-white text-[0.6rem] font-bold leading-none"
+        >
+          {{ lineEndGapCount }}
+        </span>
+      </button>
+
       <button
         class="button button-normal p-1.5 rounded-full text-sm h-8 w-8 ml-2"
         title="Keyboard shortcuts"
@@ -60,7 +95,9 @@
     </template>
 
     <div class="grow flex flex-col gap-2 h-full">
-      <div class="toolbar bg-neutral-100 dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
+      <div
+        class="toolbar glass-surface rounded-2xl"
+      >
         <EditLyricsV2PlayerBar
           :status="status"
           :duration="duration"
@@ -76,9 +113,11 @@
       <!-- Instrumental State -->
       <div v-if="isInstrumental" class="absolute bottom-16 left-1/2 -translate-x-1/2 px-3 z-10">
         <div
-          class="w-full max-w-lg rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-5 shadow-lg"
+          class="w-full max-w-lg rounded-2xl glass-surface-strong p-5"
         >
-          <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-200">Track is marked as instrumental</h3>
+          <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-200">
+            Track is marked as instrumental
+          </h3>
           <div class="mt-4 flex flex-wrap gap-2">
             <button
               class="button button-normal px-2 py-1 text-xs rounded-full"
@@ -108,7 +147,11 @@
         :selected-line-index="selectedSyncedLineIndex"
         :selected-line-indices="selectedSyncedLineIndices"
         :progress-ms="progressMs"
+        :show-romaji="showRomaji"
+        :show-translation="showTranslation"
         @update:model-value="updateSyncedLines"
+        @update-romaji="updateLineRomaji"
+        @update-translation="updateLineTranslation"
         @update:selected-line-index="selectSyncedLine"
         @update:selected-line-indices="handleUpdateSelectedLineIndices"
         @editing-state-change="setSyncedLineEditingState"
@@ -120,6 +163,7 @@
         @sync-end="syncEndToCurrentProgress"
         @rewind-end="rewindEndBy100"
         @forward-end="forwardEndBy100"
+        @snap-end-to-next="snapEndToNextLineStart"
         @delete-line="deleteSyncedLine"
         @bulk-rewind-lines="bulkRewindLines"
         @bulk-forward-lines="bulkForwardLines"
@@ -133,7 +177,6 @@
         @update-line-text="handleUpdateLineText"
         @mark-as-instrumental="setInstrumental(true)"
       />
-
     </div>
   </BaseModal>
 </template>
@@ -151,6 +194,7 @@ import PlainLyricsCodeEditor from '@/components/library/edit-lyrics-v2/PlainLyri
 import SyncedLyricsEditor from '@/components/library/edit-lyrics-v2/SyncedLyricsEditor.vue'
 import KeyboardShortcutsModal from '@/components/library/edit-lyrics-v2/KeyboardShortcutsModal.vue'
 import Keyboard from '~icons/mdi/keyboard'
+import AutoFix from '~icons/mdi/auto-fix'
 import { useEditLyricsV2Document } from '@/composables/edit-lyrics-v2/useEditLyricsV2Document.js'
 import { useEditLyricsV2Hotkeys } from '@/composables/edit-lyrics-v2/useEditLyricsV2Hotkeys.js'
 import { useEditLyricsV2Publish } from '@/composables/edit-lyrics-v2/useEditLyricsV2Publish.js'
@@ -245,9 +289,16 @@ const {
   syncEndToCurrentProgress,
   rewindEndBy100,
   forwardEndBy100,
+  snapEndToNextLineStart,
+  lineEndGapCount,
+  fixAllLineEndGaps,
   saveLyrics,
   ensureSelectedSyncedLine,
   updateLineText,
+  updateLineRomaji,
+  updateLineTranslation,
+  hasAnyRomaji,
+  hasAnyTranslation,
   setInstrumental,
 } = useEditLyricsV2Document({
   audioSource: audioSourceRef,
@@ -256,6 +307,13 @@ const {
   progress,
   toast,
 })
+
+const handleFixAllLineEndGaps = () => {
+  const fixedCount = fixAllLineEndGaps()
+  if (fixedCount > 0) {
+    toast.success(`Fixed ${fixedCount} line-end gap(s)/overlap(s)`)
+  }
+}
 
 const codemirrorStyle = ref({
   fontSize: 1.0,
@@ -272,6 +330,7 @@ const { exportLyrics, isExporting } = useEditLyricsV2Export({
   audioSource: audioSourceRef,
   saveLyrics,
   serializedLyricsfile,
+  syncedLines,
   toast,
 })
 
@@ -518,11 +577,19 @@ const { bindHotkeys, unbindHotkeys } = useEditLyricsV2Hotkeys({
   openShortcutsModal,
 })
 
+const showRomaji = ref(false)
+const showTranslation = ref(false)
+
 onMounted(() => {
   disableHotkey()
 
   // Initialize lyrics from props
   initializeLyrics()
+
+  // Show the romaji/translation rows by default when the loaded lyrics
+  // already have that content, so the user doesn't have to discover the toggle.
+  showRomaji.value = hasAnyRomaji.value
+  showTranslation.value = hasAnyTranslation.value
 
   // Handle playback - ensure correct audio source is loaded
   const isPlayingCorrectTrack =

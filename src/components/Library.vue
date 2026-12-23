@@ -13,14 +13,24 @@
       @show-export-viewer="openExportViewer"
     />
 
-    <div id="library-content" class="relative grow overflow-hidden">
-      <TrackList :is-active="activeTab === 'tracks'" />
+    <div class="grow min-h-0 flex gap-3 px-3 pb-1">
+      <div id="library-content" class="relative grow overflow-hidden rounded-2xl">
+        <TrackList :is-active="activeTab === 'tracks'" />
 
-      <AlbumList ref="albumListRef" :is-active="activeTab === 'albums'" />
+        <AlbumList ref="albumListRef" :is-active="activeTab === 'albums'" />
 
-      <ArtistList ref="artistListRef" :is-active="activeTab === 'artists'" />
+        <ArtistList ref="artistListRef" :is-active="activeTab === 'artists'" />
 
-      <MyLrclib :is-active="activeTab === 'my-lrclib'" />
+        <MyLrclib :is-active="activeTab === 'my-lrclib'" />
+      </div>
+
+      <LyricsSidePanel
+        v-if="showLyricsSidePanel"
+        :lyricsfile="lyricsfile"
+        :progress="progress"
+        :track-title="playingTrack?.title"
+        @lyrics-clicked="lyricsClicked"
+      />
     </div>
 
     <DownloadOptionsPopup
@@ -35,7 +45,10 @@
     <div class="animate-spin text-xl text-neutral-800">
       <Loading />
     </div>
-    <div v-if="isScanning" class="flex flex-col items-center justify-center text-sm text-neutral-500">
+    <div
+      v-if="isScanning"
+      class="flex flex-col items-center justify-center text-sm text-neutral-500"
+    >
       <div>Scanning library...</div>
       <div v-if="scanProgress" class="mt-1 font-medium">
         {{ scanProgress.message }}
@@ -49,11 +62,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import Loading from '~icons/mdi/loading'
-import _ from 'lodash'
 import LibraryHeader from './library/LibraryHeader.vue'
 import DownloadOptionsPopup from './library/DownloadOptionsPopup.vue'
 import { useDownloadOptions } from '@/composables/download-options.js'
@@ -63,6 +75,7 @@ import TrackList from './library/TrackList.vue'
 import AlbumList from './library/AlbumList.vue'
 import ArtistList from './library/ArtistList.vue'
 import MyLrclib from './library/MyLrclib.vue'
+import LyricsSidePanel from './now-playing/LyricsSidePanel.vue'
 import DownloadViewer from './library/DownloadViewer.vue'
 import ExportViewer from './library/ExportViewer.vue'
 import Config from './library/Config.vue'
@@ -71,8 +84,31 @@ import { useToast } from 'vue-toastification'
 import { useModal } from 'vue-final-modal'
 import { useExporter } from '@/composables/export.js'
 import { useLibraryNavigation } from '@/composables/library-navigation.js'
+import { usePlayer } from '@/composables/player.js'
+import { useLyricsDisplay } from '@/composables/lyrics-display.js'
+import { useSyncedLyricsLines } from '@/composables/now-playing/useSyncedLyricsLines.js'
 
 const { request: downloadRequest } = useDownloadOptions()
+
+const { playingTrack, progress, seek } = usePlayer()
+const { layout: lyricsLayout, showLyrics } = useLyricsDisplay()
+
+const instrumental = computed(() => Boolean(playingTrack.value?.instrumental))
+const lyricsfile = computed(() => playingTrack.value?.lyricsfile ?? null)
+
+const { syncedLines } = useSyncedLyricsLines({ lyricsfile, progress })
+
+const showLyricsSidePanel = computed(
+  () =>
+    lyricsLayout.value === 'side' &&
+    showLyrics.value &&
+    !instrumental.value &&
+    syncedLines.value.length > 0
+)
+
+const lyricsClicked = ({ timestamp }) => {
+  seek(timestamp)
+}
 
 const props = defineProps({
   shouldScan: {
@@ -140,9 +176,7 @@ const { open: openExportViewer, close: closeExportViewer } = useModal({
   },
 })
 
-const {
-  addToQueue: addToExportQueue,
-} = useExporter()
+const { addToQueue: addToExportQueue } = useExporter()
 
 const { pendingNavigation, clearNavigation } = useLibraryNavigation()
 
@@ -221,7 +255,7 @@ const cleanupScanListeners = async () => {
   }
 }
 
-const scanLibrary = async (isRefresh = false) => {
+const scanLibrary = async () => {
   isLoading.value = true
   isScanning.value = true
   scanProgress.value = null
@@ -241,7 +275,7 @@ const scanLibrary = async (isRefresh = false) => {
 }
 
 const refreshLibrary = async () => {
-  await scanLibrary(true)
+  await scanLibrary()
 }
 
 const fullScanLibrary = async () => {
@@ -267,7 +301,7 @@ onMounted(async () => {
   const init = await invoke('get_init')
   if (!init || props.shouldScan) {
     // First time initialization or directories changed - run a full scan
-    await scanLibrary(false)
+    await scanLibrary()
   } else {
     isLoading.value = false
   }
@@ -278,7 +312,7 @@ watch(
   () => props.shouldScan,
   newValue => {
     if (newValue && !isScanning.value) {
-      scanLibrary(false)
+      scanLibrary()
     }
   }
 )

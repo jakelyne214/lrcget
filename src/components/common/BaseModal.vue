@@ -44,10 +44,11 @@
 
 <script setup>
 import Close from '~icons/mdi/close'
-const props = defineProps({
+defineProps({
   title: {
     type: String,
     required: false,
+    default: '',
   },
   contentClass: {
     type: String,

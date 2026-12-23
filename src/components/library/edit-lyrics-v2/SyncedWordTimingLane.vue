@@ -1,7 +1,7 @@
 <template>
   <div
     class="relative z-20 flex flex-col px-2 py-2 rounded-lg overflow-visible h-[5rem] transition-[min-height] duration-200 ease-out"
-    :class="hasSelectedLine ? 'bg-neutral-100 dark:bg-neutral-800' : 'bg-white dark:bg-neutral-950'"
+    :class="hasSelectedLine ? 'glass-surface' : 'glass-surface opacity-60'"
   >
     <!-- Empty state - no line selected -->
     <div v-if="!hasSelectedLine" class="flex items-center justify-center h-full">
@@ -72,7 +72,7 @@
       <!-- Timeline with word segments -->
       <div
         ref="timelineElement"
-        class="relative flex-1 bg-white dark:bg-neutral-900 rounded border border-neutral-300 dark:border-neutral-600 transition-opacity duration-200"
+        class="relative flex-1 bg-black/5 dark:bg-white/5 rounded border border-black/10 dark:border-white/10 transition-opacity duration-200"
         :class="{ 'opacity-50': !hasActualWords }"
         @click="handleTimelineClick"
       >

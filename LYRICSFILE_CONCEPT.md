@@ -53,12 +53,16 @@ plain: |
 
 ### Line Object
 
-| Field      | Type    | Required | Description                     |
-| ---------- | ------- | -------- | ------------------------------- |
-| `text`     | string  | Yes      | Full line text                  |
-| `start_ms` | integer | Yes      | Line start time in milliseconds |
-| `end_ms`   | integer | No       | Line end time in milliseconds   |
-| `words`    | array   | No       | Word-level sync array           |
+| Field         | Type    | Required | Description                                     |
+| ------------- | ------- | -------- | ------------------------------------------------ |
+| `text`        | string  | Yes      | Full line text                                  |
+| `start_ms`    | integer | Yes      | Line start time in milliseconds                 |
+| `end_ms`      | integer | No       | Line end time in milliseconds                   |
+| `words`       | array   | No       | Word-level sync array                           |
+| `romaji`      | string  | No       | Romanized reading of this line (e.g. Japanese)  |
+| `translation` | string  | No       | Translated text for this line                   |
+
+`romaji`/`translation` are editor-only convenience fields, read and written entirely by the frontend (`src/utils/lyricsfile.js`). The Rust backend treats them as opaque extra YAML keys — it never reads or regenerates them, so they round-trip safely through save/load. They only affect the app UI (the synced-lyrics editor and the Now Playing lyrics view) plus one explicit opt-in export path (below), and are never sent to LRCLIB when publishing.
 
 ### Word Object
 
@@ -216,6 +220,36 @@ plain: |
 ```
 
 _Note: Word objects include trailing spaces in `text` (except the last word) to allow proper reconstruction of the full line. Each word has its own `start_ms` for karaoke-style highlighting._
+
+### 5. Romaji + Translation (per-line, editor-only)
+
+```yaml
+version: '1.0'
+metadata:
+  title: 'Kimi no Na wa Kibou'
+  artist: 'Example Artist'
+
+lines:
+  - text: '君の名は希望'
+    start_ms: 15200
+    romaji: 'Kimi no na wa kibou'
+    translation: 'Your name is hope'
+
+plain: |
+  君の名は希望
+```
+
+Edited in the synced-lyrics editor (toggle buttons show/hide a romaji row and a translation row under each line) and shown under the current line in the Now Playing lyrics view (each has its own show/hide toggle, remembered per device). They are plain strings, not timed independently — a line's romaji/translation always shares that line's `start_ms`/`end_ms`.
+
+**Exporting to plain `.lrc` players (e.g. Poweramp):** most simple LRC players have no concept of romaji/translation — they just render every `[timestamp]text` entry in file order. The export dialog has an opt-in "include romaji" / "include translation" checkbox (only enabled alongside the `.lrc` format) that writes each requested layer as an *extra* line at the exact same timestamp as the original, e.g.:
+
+```
+[00:15.200]君の名は希望
+[00:15.200]Kimi no na wa kibou
+[00:15.200]Your name is hope
+```
+
+Most players that don't special-case this just display all same-timestamp lines in sequence (which is how many fan-made multi-language LRC files already work in the wild), but this isn't a universal standard — some simple parsers may only show one of the three. That's why it's opt-in rather than the default, and why it only changes the `.lrc` sidecar: `.txt` export and embedded tags still get the single, original line. The merge happens entirely in the frontend as a throwaway document passed to the export command — it is never written back to the track's own stored lyricsfile, so turning the option on and off never risks the user's actual romaji/translation data.
 
 ---
 

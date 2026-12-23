@@ -237,7 +237,12 @@ export function useEditLyricsV2Document({ audioSource, lyricsfile, trackId, prog
   }
 
   const shiftWordBoundariesByOffset = (words, offsetMs) => {
-    if (!Array.isArray(words) || words.length === 0 || !Number.isFinite(offsetMs) || offsetMs === 0) {
+    if (
+      !Array.isArray(words) ||
+      words.length === 0 ||
+      !Number.isFinite(offsetMs) ||
+      offsetMs === 0
+    ) {
       return words
     }
 
@@ -264,11 +269,20 @@ export function useEditLyricsV2Document({ audioSource, lyricsfile, trackId, prog
 
     syncedLines.value = syncedLines.value.map((line, index) => {
       if (index === lineIndex) {
-        return {
+        const nextLine = {
           ...line,
           start_ms: newStartMs,
           words: shiftWordBoundariesByOffset(line.words, lineStartOffsetMs),
         }
+
+        // If this line already had its own end set, shift it by the same
+        // offset as the start so re-syncing a mis-tapped start (fixing a
+        // slipped finger) doesn't leave a stale end behind the new start.
+        if (Number.isFinite(line.end_ms)) {
+          nextLine.end_ms = Math.max(newStartMs, Math.round(line.end_ms + lineStartOffsetMs))
+        }
+
+        return nextLine
       }
       if (index === prevLineIndex && shouldSetPrevEndMs) {
         return {
@@ -340,6 +354,58 @@ export function useEditLyricsV2Document({ audioSource, lyricsfile, trackId, prog
     shiftEndTimestampBy(lineIndex, 100)
   }
 
+  // Snap a single line's end timestamp to the next line's start timestamp,
+  // fixing the gap/overlap shown by the end-timestamp pill.
+  const snapEndToNextLineStart = lineIndex => {
+    const nextStartMs = syncedLines.value[lineIndex + 1]?.start_ms
+    if (!Number.isFinite(nextStartMs)) {
+      return
+    }
+
+    withUpdatedLine(lineIndex, line => ({
+      ...line,
+      end_ms: nextStartMs,
+    }))
+  }
+
+  // Count lines whose end timestamp doesn't match the next line's start
+  // (i.e. a visible gap or overlap), ignoring the last line (no next line).
+  const lineEndGapCount = computed(() => {
+    let count = 0
+    for (let i = 0; i < syncedLines.value.length - 1; i++) {
+      const endMs = syncedLines.value[i]?.end_ms
+      const nextStartMs = syncedLines.value[i + 1]?.start_ms
+      if (Number.isFinite(nextStartMs) && endMs !== nextStartMs) {
+        count++
+      }
+    }
+    return count
+  })
+
+  // Make every line's end timestamp match the next line's start timestamp,
+  // so the synced lyrics flow with no gaps or overlaps. Does not touch the
+  // last line, which has no next line to align to.
+  const fixAllLineEndGaps = () => {
+    let fixedCount = 0
+
+    const nextLines = syncedLines.value.map((line, index) => {
+      const nextStartMs = syncedLines.value[index + 1]?.start_ms
+      if (!Number.isFinite(nextStartMs) || line.end_ms === nextStartMs) {
+        return line
+      }
+
+      fixedCount++
+      return { ...line, end_ms: nextStartMs }
+    })
+
+    if (fixedCount > 0) {
+      syncedLines.value = nextLines
+      isDirty.value = true
+    }
+
+    return fixedCount
+  }
+
   const updateLineText = (lineIndex, newText) => {
     if (!Number.isInteger(lineIndex) || lineIndex < 0 || lineIndex >= syncedLines.value.length) {
       return
@@ -356,6 +422,51 @@ export function useEditLyricsV2Document({ audioSource, lyricsfile, trackId, prog
       words: [],
     }))
   }
+
+  const updateLineRomaji = (lineIndex, newRomaji) => {
+    if (!Number.isInteger(lineIndex) || lineIndex < 0 || lineIndex >= syncedLines.value.length) {
+      return
+    }
+
+    const line = syncedLines.value[lineIndex]
+    if (!line || (line.romaji || '') === newRomaji) {
+      return
+    }
+
+    withUpdatedLine(lineIndex, currentLine => {
+      const nextLine = { ...currentLine, romaji: newRomaji }
+      if (!newRomaji) {
+        delete nextLine.romaji
+      }
+      return nextLine
+    })
+  }
+
+  const updateLineTranslation = (lineIndex, newTranslation) => {
+    if (!Number.isInteger(lineIndex) || lineIndex < 0 || lineIndex >= syncedLines.value.length) {
+      return
+    }
+
+    const line = syncedLines.value[lineIndex]
+    if (!line || (line.translation || '') === newTranslation) {
+      return
+    }
+
+    withUpdatedLine(lineIndex, currentLine => {
+      const nextLine = { ...currentLine, translation: newTranslation }
+      if (!newTranslation) {
+        delete nextLine.translation
+      }
+      return nextLine
+    })
+  }
+
+  // Whether any line currently has romaji/translation content — used to
+  // decide whether to show those rows by default when opening the editor.
+  const hasAnyRomaji = computed(() => syncedLines.value.some(line => Boolean(line?.romaji)))
+  const hasAnyTranslation = computed(() =>
+    syncedLines.value.some(line => Boolean(line?.translation))
+  )
 
   const setInstrumental = value => {
     isInstrumental.value = Boolean(value)
@@ -491,9 +602,16 @@ export function useEditLyricsV2Document({ audioSource, lyricsfile, trackId, prog
     syncEndToCurrentProgress,
     rewindEndBy100,
     forwardEndBy100,
+    snapEndToNextLineStart,
+    lineEndGapCount,
+    fixAllLineEndGaps,
     saveLyrics,
     ensureSelectedSyncedLine,
     updateLineText,
+    updateLineRomaji,
+    updateLineTranslation,
+    hasAnyRomaji,
+    hasAnyTranslation,
     eraseWordTimings,
     setInstrumental,
   }

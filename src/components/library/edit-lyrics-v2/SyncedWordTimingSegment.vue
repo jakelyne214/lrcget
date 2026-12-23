@@ -111,63 +111,6 @@ const hoverPreview = ref(null)
 
 const nextWordHintText = computed(() => (props.nextWordText || '').trim())
 
-const nextSegmentWidthPx = computed(() => {
-  if (!Number.isFinite(props.timelineWidth) || props.timelineWidth <= 0) {
-    return 0
-  }
-
-  if (
-    !Number.isFinite(props.lineStartMs) ||
-    !Number.isFinite(props.lineEndMs) ||
-    props.lineEndMs <= props.lineStartMs
-  ) {
-    return 0
-  }
-
-  if (!Number.isFinite(props.nextWordStartMs) || !Number.isFinite(props.nextWordEndMs)) {
-    return 0
-  }
-
-  const lineDuration = props.lineEndMs - props.lineStartMs
-  const nextDuration = Math.max(0, props.nextWordEndMs - props.nextWordStartMs)
-  return (nextDuration / lineDuration) * props.timelineWidth
-})
-
-const currentSegmentWidthPx = computed(() => {
-  if (!Number.isFinite(props.timelineWidth) || props.timelineWidth <= 0) {
-    return 0
-  }
-
-  if (
-    !Number.isFinite(props.lineStartMs) ||
-    !Number.isFinite(props.lineEndMs) ||
-    props.lineEndMs <= props.lineStartMs
-  ) {
-    return 0
-  }
-
-  if (!Number.isFinite(props.startMs) || !Number.isFinite(props.endMs)) {
-    return 0
-  }
-
-  const lineDuration = props.lineEndMs - props.lineStartMs
-  const currentDuration = Math.max(0, props.endMs - props.startMs)
-  return (currentDuration / lineDuration) * props.timelineWidth
-})
-
-const doesNextWordOverflow = computed(() => {
-  if (!nextWordHintText.value || nextSegmentWidthPx.value <= 0) {
-    return false
-  }
-
-  const font = textElement.value ? getComputedStyle(textElement.value).font : '14px sans-serif'
-  const textWidth = measureTextWidth(nextWordHintText.value, font)
-
-  // Segment uses horizontal padding (px-1), so reserve a small visual margin.
-  const availableWidth = Math.max(0, nextSegmentWidthPx.value - 8)
-  return textWidth > availableWidth + 1
-})
-
 const isSelectedDividerForNextSegment = computed(() => {
   if (!Number.isFinite(props.nextWordStartMs)) {
     return false
@@ -185,10 +128,7 @@ const isSelectedDividerForNextSegment = computed(() => {
 })
 
 const showNextWordHint = computed(() => {
-  return (
-    isSelectedDividerForNextSegment.value &&
-    nextWordHintText.value.length > 0
-  )
+  return isSelectedDividerForNextSegment.value && nextWordHintText.value.length > 0
 })
 
 const splitTextByGrapheme = text => {
@@ -266,7 +206,9 @@ const getSplitPreview = clientX => {
 
     if (boundaries.length > 0) {
       let nearestBoundary = boundaries[0]
-      let nearestDistance = Math.abs(pointerClientX - (previewContainerRect.left + nearestBoundary.splitX))
+      let nearestDistance = Math.abs(
+        pointerClientX - (previewContainerRect.left + nearestBoundary.splitX)
+      )
 
       for (const boundary of boundaries.slice(1)) {
         const distance = Math.abs(pointerClientX - (previewContainerRect.left + boundary.splitX))
@@ -396,7 +338,6 @@ const handleSegmentHover = event => {
 const handleSegmentLeave = () => {
   hoverPreview.value = null
 }
-
 </script>
 
 <style scoped>

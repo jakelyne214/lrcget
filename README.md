@@ -8,33 +8,19 @@ LRCGET is the official client of [LRCLIB](https://lrclib.net) service.
 
 ## Download
 
-🎉 Latest version: v2.2.1
+This is a personal fork of [tranxuanthang/lrcget](https://github.com/tranxuanthang/lrcget) (via [jakelyne214/lrcget](https://github.com/jakelyne214/lrcget)) with additional features and fixes — see [CHANGELOG.md](CHANGELOG.md) for details.
 
-Visit the [release page](https://github.com/tranxuanthang/lrcget/releases) to download.
+🎉 Latest version: v2.3.0
+
+Visit the [release page](https://github.com/jakelyne214/lrcget/releases) to download.
 
 ### Windows
 
-EXE installer (recommended): [LRCGET_2.2.1_x64-setup.exe](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_x64-setup.exe)
+EXE installer (recommended): [LRCGET_2.3.0_x64-setup.exe](https://github.com/jakelyne214/lrcget/releases/download/v2.3.0/LRCGET_2.3.0_x64-setup.exe)
 
-MSI installer: [LRCGET_2.2.1_x64_en-US.msi](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_x64_en-US.msi)
+MSI installer: [LRCGET_2.3.0_x64_en-US.msi](https://github.com/jakelyne214/lrcget/releases/download/v2.3.0/LRCGET_2.3.0_x64_en-US.msi)
 
-### Linux
-
-Flatpak build (recommended, for most Linux distros):
-
-<a href='https://flathub.org/en/apps/net.lrclib.lrcget'><img width='120' alt='Get LRCGET on Flathub' src='https://flathub.org/api/badge?locale=en'/></a>
-
-Deb packages (for Ubuntu 24.04+ and Linux Mint 22+): [LRCGET_2.2.1_amd64.deb](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_amd64.deb)
-
-RPM packages (for Fedora, openSUSE, etc.): [LRCGET-2.2.1-1.x86_64.rpm](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET-2.2.1-1.x86_64.rpm)
-
-AppImage (for most Linux distros): [LRCGET_2.2.1_amd64.AppImage](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_amd64.AppImage)
-
-### macOS
-
-Mac x64 (Intel): [LRCGET_2.2.1_x64.dmg](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_x64.dmg)
-
-Mac Apple Silicon: [LRCGET_2.2.1_aarch64.dmg](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_aarch64.dmg)
+Linux and macOS builds are not currently produced for this fork.
 
 ## Screenshots
 

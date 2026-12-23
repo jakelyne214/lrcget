@@ -1,29 +1,28 @@
 <template>
   <div v-show="props.isActive" ref="parentRef" class="p-4 overflow-y-auto h-full">
     <div :style="{ height: `${totalSize}px`, width: '100%', position: 'relative' }">
-      <div class="w-full">
-        <div class="w-full flex">
-          <div class="text-xs text-neutral-500 font-bold flex w-full dark:text-neutral-500">
-            <div class="text-left flex-none w-[65%] p-1">Album</div>
-            <div class="text-right flex-none w-[15%] p-1" />
-          </div>
-        </div>
-        <div class="w-full flex flex-col">
-          <div
-            v-for="virtualRow in virtualRows"
-            :key="virtualRow.key"
-            class="group flex flex-col"
-            :style="{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: `${virtualRow.size}px`,
-              transform: `translateY(${virtualRow.start}px)`,
-            }"
-          >
-            <AlbumItem :album-id="virtualRow.key" @open-album="openAlbum" />
-          </div>
+      <div
+        v-for="virtualRow in virtualRows"
+        :key="virtualRow.key"
+        :style="{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: `${virtualRow.size}px`,
+          transform: `translateY(${virtualRow.start}px)`,
+        }"
+      >
+        <div
+          class="grid gap-4"
+          :style="{ gridTemplateColumns: `repeat(${columnsCount}, minmax(0, 1fr))` }"
+        >
+          <AlbumItem
+            v-for="albumId in rowAlbumIds(virtualRow.index)"
+            :key="albumId"
+            :album-id="albumId"
+            @open-album="openAlbum"
+          />
         </div>
       </div>
     </div>
@@ -35,29 +34,53 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import AlbumItem from './album-list/AlbumItem.vue'
 import AlbumTrackList from './album-list/AlbumTrackList.vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { invoke } from '@tauri-apps/api/core'
 import { useSearchLibrary } from '@/composables/search-library.js'
 
-const props = defineProps(['isActive'])
+const props = defineProps({ isActive: { type: Boolean, default: false } })
+
+const MIN_CARD_WIDTH = 170
+const GAP = 16
+const CARD_TEXT_HEIGHT = 76
 
 const albumIds = ref([])
 const parentRef = ref(null)
 const currentAlbum = ref(null)
+const containerWidth = ref(0)
 
 const { searchValue } = useSearchLibrary()
 
+const columnsCount = computed(() => {
+  if (containerWidth.value <= 0) {
+    return 1
+  }
+  return Math.max(1, Math.floor((containerWidth.value + GAP) / (MIN_CARD_WIDTH + GAP)))
+})
+
+const cardWidth = computed(() => {
+  const cols = columnsCount.value
+  return (containerWidth.value - (cols - 1) * GAP) / cols
+})
+
+const rowCount = computed(() => Math.ceil(albumIds.value.length / columnsCount.value))
+
+const rowAlbumIds = rowIndex => {
+  const start = rowIndex * columnsCount.value
+  return albumIds.value.slice(start, start + columnsCount.value)
+}
+
 const rowVirtualizer = useVirtualizer(
   computed(() => ({
-    count: albumIds.value.length,
+    count: rowCount.value,
     getScrollElement: () => parentRef.value,
-    estimateSize: () => 52,
-    overscan: 5,
-    paddingStart: 32,
-    getItemKey: index => albumIds.value[index],
+    estimateSize: () => cardWidth.value + CARD_TEXT_HEIGHT,
+    overscan: 3,
+    paddingStart: 8,
+    gap: GAP,
   }))
 )
 
@@ -91,10 +114,24 @@ const getAlbumIds = async () => {
   }
 }
 
+let resizeObserver = null
+
 onMounted(async () => {
+  if (parentRef.value) {
+    containerWidth.value = parentRef.value.clientWidth
+    resizeObserver = new ResizeObserver(entries => {
+      containerWidth.value = entries[0].contentRect.width
+    })
+    resizeObserver.observe(parentRef.value)
+  }
+
   if (props.isActive) {
     await getAlbumIds()
   }
+})
+
+onUnmounted(() => {
+  resizeObserver?.disconnect()
 })
 
 watch(

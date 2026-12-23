@@ -9,7 +9,7 @@
         <div
           v-for="(directory, index) in directories"
           :key="directory"
-          class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-200 font-bold p-4 rounded-lg flex items-center"
+          class="w-full glass-surface text-neutral-900 dark:text-neutral-200 font-bold p-4 rounded-lg flex items-center"
         >
           <div class="grow">
             {{ directory }}
@@ -23,7 +23,7 @@
         </div>
 
         <button
-          class="w-full bg-neutral-50 dark:bg-neutral-900 hover:bg-neutral-100 hover:dark:bg-neutral-800 active:bg-neutral-200/50 transition text-neutral-900 dark:text-neutral-300 font-bold p-4 rounded-lg flex items-center border border-dashed border-neutral-400 dark:border-neutral-600"
+          class="w-full glass-surface hover:bg-black/10 hover:dark:bg-white/10 active:bg-black/15 transition text-neutral-900 dark:text-neutral-300 font-bold p-4 rounded-lg flex items-center border-dashed"
           @click.prevent="chooseDirectory"
         >
           <Plus />

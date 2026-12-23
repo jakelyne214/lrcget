@@ -1,8 +1,8 @@
 <template>
   <div
-    class="flex w-full group hover:bg-neutral-50 hover:shadow hover:shadow-neutral-100/50 border hover:border-neutral-100 transition rounded cursor-default dark:hover:bg-neutral-900 dark:hover:border-neutral-700 dark:hover:shadow-black/50"
+    class="flex w-full group hover:bg-black/5 border border-transparent hover:border-black/5 transition rounded-xl cursor-default dark:hover:bg-white/5 dark:hover:border-white/10"
     :class="{
-      'border-neutral-100 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900': isPlaying,
+      'border-hoa-900/30 bg-hoa-100/40 dark:border-hoa-1100/40 dark:bg-hoa-1100/10': isPlaying,
       'border-transparent': !isPlaying,
     }"
     @contextmenu.prevent="openContextMenu"
@@ -109,7 +109,7 @@
     <Teleport to="body">
       <div
         v-if="contextMenu"
-        class="fixed z-50 py-1 rounded border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-800"
+        class="fixed z-50 py-1 rounded-lg glass-surface-strong"
         :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px`, width: `${MENU_WIDTH}px` }"
         role="menu"
         @mousedown.stop
@@ -216,7 +216,10 @@ const revealInFileManager = async () => {
 
 const { searchLyrics } = useSearchLyrics()
 const { editLyricsV2, editingAudioSource } = useEditLyricsV2()
-const props = defineProps(['trackId', 'isShowTrackNumber'])
+const props = defineProps({
+  trackId: { type: Number, required: true },
+  isShowTrackNumber: { type: Boolean, default: false },
+})
 const track = ref(null)
 
 const isPlaying = computed(() => {

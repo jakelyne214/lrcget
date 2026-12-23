@@ -30,7 +30,7 @@
         <div
           v-for="track in tracks"
           :key="track.id"
-          class="rounded bg-white hover:bg-neutral-50 dark:bg-neutral-900 dark:hover:bg-neutral-800 transition px-2 py-1 flex gap-2 justify-between items-center"
+          class="rounded-lg glass-surface hover:bg-black/10 dark:hover:bg-white/10 transition px-2 py-1 flex gap-2 justify-between items-center"
         >
           <div class="flex flex-col gap-1">
             <div class="flex gap-2 items-center">
@@ -39,7 +39,7 @@
               </div>
               <div class="text-[0.65rem] font-bold flex gap-1">
                 <span
-                  class="bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 px-1 py-0.5 rounded"
+                  class="bg-black/10 text-neutral-800 dark:bg-white/10 dark:text-neutral-200 px-1 py-0.5 rounded"
                   >{{ track.duration != null ? humanDuration(track.duration) : '--:--' }}</span
                 >
                 <span
@@ -88,7 +88,7 @@
 
     <div
       v-if="isOpeningTrack"
-      class="flex items-center justify-center w-full h-full fixed top-0 left-0 bg-white/50 dark:bg-neutral-900/50 transition"
+      class="flex items-center justify-center w-full h-full fixed top-0 left-0 bg-white/50 dark:bg-neutral-900/50 backdrop-blur-sm transition"
     >
       <Loading class="animate-spin" />
     </div>
@@ -120,6 +120,8 @@ const props = defineProps({
     required: true,
   },
 })
+
+defineEmits(['back'])
 
 const tracks = ref([])
 const loading = ref(false)

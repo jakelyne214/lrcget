@@ -1,7 +1,7 @@
 <template>
   <div
     ref="parentRef"
-    class="absolute top-0 left-0 w-full h-full bg-white p-4 shadow-lg overflow-y-auto dark:bg-neutral-950"
+    class="secondary-page"
   >
     <div :style="{ height: `${totalSize}px`, width: '100%', position: 'relative' }">
       <div class="mb-4">
@@ -16,7 +16,9 @@
             {{ artist.name }}
           </div>
           <div class="flex items-center gap-2">
-            <div class="text-sm text-neutral-800 group-hover:text-neutral-800 transition dark:text-white">
+            <div
+              class="text-sm text-neutral-800 group-hover:text-neutral-800 transition dark:text-white"
+            >
               {{ artist.tracks_count }} tracks
             </div>
           </div>
@@ -82,7 +84,7 @@ import { invoke } from '@tauri-apps/api/core'
 import TrackItem from '../track-list/TrackItem.vue'
 import { useDownloadTrigger } from '@/composables/download-options.js'
 
-const props = defineProps(['artist'])
+const props = defineProps({ artist: { type: Object, required: true } })
 const emit = defineEmits(['back', 'playTrack', 'downloadLyrics'])
 
 const trackIds = ref([])
@@ -112,7 +114,9 @@ const downloadLyrics = track => {
 }
 
 const downloadArtistLyrics = useDownloadTrigger(() => ({
-  type: 'artist', id: props.artist.id, name: props.artist.name,
+  type: 'artist',
+  id: props.artist.id,
+  name: props.artist.name,
 }))
 
 onMounted(async () => {

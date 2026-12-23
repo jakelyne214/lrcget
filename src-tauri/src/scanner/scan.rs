@@ -2,13 +2,14 @@ use crate::db;
 use crate::db::ScanTrackInfo;
 use crate::lyricsfile::{build_lyricsfile, LyricsfileTrackMetadata};
 use crate::scanner::hasher::compute_quick_hash;
-use crate::scanner::metadata::extract_track_info;
+use crate::scanner::metadata::{extract_track_info, CoverArt};
 use crate::scanner::models::{ScanProgress, ScanResult};
 use anyhow::Result;
 use globwalk::glob;
 use lofty::config::apply_global_options;
 use lofty::config::GlobalOptions;
 use rusqlite::Connection;
+use std::path::Path;
 use std::time::{Instant, SystemTime};
 
 const BATCH_SIZE: usize = 100;
@@ -42,6 +43,7 @@ pub fn scan_library(
     conn: &mut Connection,
     progress_callback: &dyn Fn(ScanProgress),
     detection_method: DetectionMethod,
+    covers_dir: Option<&Path>,
 ) -> Result<ScanResult> {
     let start_time = Instant::now();
     let is_initial_scan = !db::get_init(conn)?;
@@ -74,7 +76,8 @@ pub fn scan_library(
                     total_files += 1;
 
                     if batch.len() >= BATCH_SIZE {
-                        let batch_result = process_batch(&batch, conn, detection_method)?;
+                        let batch_result =
+                            process_batch(&batch, conn, detection_method, covers_dir)?;
                         added += batch_result.added;
                         moved += batch_result.moved;
                         unchanged += batch_result.unchanged;
@@ -95,7 +98,7 @@ pub fn scan_library(
 
     // Process remaining files in batch
     if !batch.is_empty() {
-        let batch_result = process_batch(&batch, conn, detection_method)?;
+        let batch_result = process_batch(&batch, conn, detection_method, covers_dir)?;
         added += batch_result.added;
         moved += batch_result.moved;
         unchanged += batch_result.unchanged;
@@ -108,6 +111,14 @@ pub fn scan_library(
     // Phase 3: Delete tracks that weren't processed (deleted files)
     progress_callback(ScanProgress::updating());
     let deleted = db::delete_unprocessed_tracks(conn)?;
+
+    // Phase 4: Backfill covers for albums that still don't have one (created
+    // before this feature existed, or whose first-seen track had no cover
+    // art available at the time). Bounded by album count, not file count, so
+    // this is cheap even on a large library; any failure is skipped silently.
+    if let Some(dir) = covers_dir {
+        backfill_missing_album_covers(conn, dir)?;
+    }
 
     // Mark as initialized after first successful scan
     if is_initial_scan {
@@ -128,6 +139,37 @@ pub fn scan_library(
     })
 }
 
+/// Attempts cover art extraction for every album that doesn't have one yet,
+/// using any one of its tracks. Runs in its own transaction, separate from
+/// the per-batch ones above. Never fails the scan — any album where
+/// extraction still finds nothing (no embedded picture, no sidecar file)
+/// is simply left for the next scan to try again.
+fn backfill_missing_album_covers(conn: &mut Connection, covers_dir: &Path) -> Result<()> {
+    let album_ids = db::find_albums_missing_cover(conn)?;
+    if album_ids.is_empty() {
+        return Ok(());
+    }
+
+    let tx = conn.transaction()?;
+
+    for album_id in album_ids {
+        let Some(file_path) = db::find_any_track_path_for_album(album_id, &tx)? else {
+            continue;
+        };
+
+        let Some(cover) = CoverArt::from_path(std::path::Path::new(&file_path)) else {
+            continue;
+        };
+
+        if let Ok(image_path) = cover.save(covers_dir, album_id) {
+            let _ = db::set_album_image_path_tx(album_id, &image_path, &tx);
+        }
+    }
+
+    tx.commit()?;
+    Ok(())
+}
+
 #[derive(Default)]
 struct BatchResult {
     added: usize,
@@ -139,6 +181,7 @@ fn process_batch(
     batch: &[globwalk::DirEntry],
     conn: &mut Connection,
     detection_method: DetectionMethod,
+    covers_dir: Option<&Path>,
 ) -> Result<BatchResult> {
     let mut result = BatchResult::default();
     let tx = conn.transaction()?;
@@ -193,7 +236,14 @@ fn process_batch(
                     }
                     None => {
                         // No match found - new file
-                        match insert_new_track(path, file_size, modified_time, &hash, &tx) {
+                        match insert_new_track(
+                            path,
+                            file_size,
+                            modified_time,
+                            &hash,
+                            &tx,
+                            covers_dir,
+                        ) {
                             Ok(_) => result.added += 1,
                             Err(e) => {
                                 eprintln!("Error inserting track {:?}: {}", path, e)
@@ -225,7 +275,14 @@ fn process_batch(
                                 continue;
                             }
                         };
-                        match insert_new_track(path, file_size, modified_time, &hash, &tx) {
+                        match insert_new_track(
+                            path,
+                            file_size,
+                            modified_time,
+                            &hash,
+                            &tx,
+                            covers_dir,
+                        ) {
                             Ok(_) => result.added += 1,
                             Err(e) => {
                                 eprintln!("Error inserting track {:?}: {}", path, e)
@@ -248,6 +305,7 @@ fn insert_new_track(
     modified_time: i64,
     content_hash: &str,
     tx: &rusqlite::Transaction,
+    covers_dir: Option<&Path>,
 ) -> Result<()> {
     // Extract metadata and lyrics
     let (metadata, lyrics) = extract_track_info(path)?;
@@ -261,7 +319,22 @@ fn insert_new_track(
     // Get or create album
     let album_id = match db::find_album_tx(&metadata.album, &metadata.album_artist, tx) {
         Ok(id) => id,
-        Err(_) => db::add_album_tx(&metadata.album, &metadata.album_artist, tx)?,
+        Err(_) => {
+            let new_album_id = db::add_album_tx(&metadata.album, &metadata.album_artist, tx)?;
+
+            // Best-effort cover art extraction for newly created albums only.
+            // Any failure (no embedded picture, unreadable file, write error)
+            // is silently skipped — a missing cover is never a scan error.
+            if let Some(dir) = covers_dir {
+                if let Some(cover) = CoverArt::from_path(path) {
+                    if let Ok(image_path) = cover.save(dir, new_album_id) {
+                        let _ = db::set_album_image_path_tx(new_album_id, &image_path, tx);
+                    }
+                }
+            }
+
+            new_album_id
+        }
     };
 
     // Insert track

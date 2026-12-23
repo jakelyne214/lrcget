@@ -413,12 +413,16 @@ mod tests {
 
     #[test]
     fn test_build_sidecar_path() {
+        // Built via Path::join rather than a hardcoded string so the expected
+        // value uses the platform's own separator, same as the function under test.
+        let parent = Path::new("/music/artist/album");
+
         let track_path = "/music/artist/album/song.mp3";
         let txt_path = build_sidecar_path(track_path, "txt").unwrap();
-        assert_eq!(txt_path.to_str().unwrap(), "/music/artist/album/song.txt");
+        assert_eq!(txt_path, parent.join("song.txt"));
 
         let lrc_path = build_sidecar_path(track_path, "lrc").unwrap();
-        assert_eq!(lrc_path.to_str().unwrap(), "/music/artist/album/song.lrc");
+        assert_eq!(lrc_path, parent.join("song.lrc"));
     }
 
     #[test]

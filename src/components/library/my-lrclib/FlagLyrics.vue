@@ -86,7 +86,7 @@ import { useToast } from 'vue-toastification'
 
 const toast = useToast()
 const emit = defineEmits(['close'])
-const props = defineProps(['track'])
+const props = defineProps({ track: { type: Object, required: true } })
 
 const trackName = computed(() => props.track?.trackName || props.track?.name || '')
 

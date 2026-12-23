@@ -44,7 +44,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { useSearchLibrary } from '@/composables/search-library.js'
 
-const props = defineProps(['isActive'])
+const props = defineProps({ isActive: { type: Boolean, default: false } })
 const emit = defineEmits(['playTrack', 'downloadLyrics'])
 
 const trackIds = ref([])

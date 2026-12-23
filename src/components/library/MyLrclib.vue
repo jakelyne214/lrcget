@@ -5,16 +5,18 @@
   >
     <!--<img src="@/assets/lrclib.png" class="w-20 h-20" />-->
 
-    <div class="font-bold text-xs text-neutral-800 dark:text-neutral-400 select-none cursor-default">
+    <div
+      class="font-bold text-xs text-neutral-800 dark:text-neutral-400 select-none cursor-default"
+    >
       Search with LRCLIB instance:
       <span
-        class="text-neutral-800 dark:text-neutral-300 rounded-full px-2 py-1 bg-neutral-50 dark:bg-neutral-900"
+        class="glass-chip !text-neutral-800 dark:!text-neutral-300 !text-xs"
         >{{ lrclibInstance }}</span
       >
     </div>
 
     <form
-      class="flex items-center rounded-full w-full max-w-screen-sm h-auto overflow-hidden bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 transition"
+      class="flex items-center rounded-full w-full max-w-screen-sm h-auto overflow-hidden glass-surface transition"
       :class="{ 'ring-2 ring-hoa-1100/40': inputActive }"
       @submit.prevent="onSubmit"
     >
@@ -43,10 +45,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import Magnify from '~icons/mdi/magnify'
 import SearchResult from './my-lrclib/SearchResult.vue'
-import { invoke } from '@tauri-apps/api/core'
 import { useGlobalState } from '../../composables/global-state'
 
 const { lrclibInstance } = useGlobalState()

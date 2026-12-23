@@ -3,10 +3,10 @@
     <div class="flex-none flex">
       <VTooltip theme="lrcget-tooltip">
         <button
-          class="button text-sm px-5 h-8 w-24 rounded-l-full rounded-r-none border-r inline-flex items-center justify-center gap-1.5"
-          :class="{ 'button-primary': isDirty, 'button-disabled': !isDirty }"
-          :disabled="!isDirty"
-          @click="emit('save')"
+          class="button text-sm px-5 h-8 w-32 rounded-l-full rounded-r-none border-r inline-flex items-center justify-center gap-1.5"
+          :class="{ 'button-primary': !isMainButtonDisabled, 'button-disabled': isMainButtonDisabled }"
+          :disabled="isMainButtonDisabled"
+          @click="handleMainButtonClick"
         >
           <ContentSave class="text-base" />
           Save
@@ -14,8 +14,14 @@
 
         <template #popper>
           <div class="text-xs font-bold">
-            Save lyrics
-            <span class="text-[0.65rem] text-neutral-800 bg-neutral-50 px-1 rounded-full">Ctrl+S</span>
+            {{
+              hasSelectedExportFormat
+                ? 'Save lyrics and export to the file(s) checked below'
+                : 'Save lyrics to the app only — no file is written'
+            }}
+          </div>
+          <div class="text-[0.65rem] text-neutral-700 mt-0.5">
+            Ctrl+S always does a quick database-only save, regardless of the formats checked below.
           </div>
         </template>
       </VTooltip>
@@ -63,6 +69,40 @@
               </CheckboxButton>
             </label>
 
+            <template v-if="hasAnyRomaji || hasAnyTranslation">
+              <label
+                v-if="hasAnyRomaji"
+                class="dropdown-item pl-6"
+                :class="{ 'opacity-50 cursor-not-allowed': !exportSyncedLrc }"
+              >
+                <CheckboxButton
+                  id="export-include-romaji"
+                  v-model="includeRomaji"
+                  name="export-include-romaji"
+                  :disabled="!exportSyncedLrc"
+                >
+                  <span class="dropdown-label">+ Romaji (same timestamp, extra line)</span>
+                </CheckboxButton>
+              </label>
+              <label
+                v-if="hasAnyTranslation"
+                class="dropdown-item pl-6"
+                :class="{ 'opacity-50 cursor-not-allowed': !exportSyncedLrc }"
+              >
+                <CheckboxButton
+                  id="export-include-translation"
+                  v-model="includeTranslation"
+                  name="export-include-translation"
+                  :disabled="!exportSyncedLrc"
+                >
+                  <span class="dropdown-label">+ Translation (same timestamp, extra line)</span>
+                </CheckboxButton>
+              </label>
+              <div class="px-2 pb-1 text-[0.65rem] text-neutral-500 dark:text-neutral-400">
+                Not every player shows multi-line timestamps correctly — opt-in only.
+              </div>
+            </template>
+
             <label
               class="dropdown-item"
               :class="{ 'opacity-50 cursor-not-allowed': !tryEmbedLyrics }"
@@ -77,19 +117,23 @@
               </CheckboxButton>
             </label>
 
-            <div class="px-2 py-2">
+            <div class="dropdown-divider" />
+
+            <div class="px-2 pt-1">
               <button
                 v-close-popper
                 class="button w-full text-sm h-8 rounded"
-                :class="
-                  hasSelectedExportFormat && !isExporting ? 'button-primary' : 'button-disabled'
-                "
-                :disabled="!hasSelectedExportFormat || isExporting"
+                :class="isDirty ? 'button-normal' : 'button-disabled'"
+                :disabled="!isDirty"
                 type="button"
-                @click="handleExportClick"
+                @click="emit('save')"
               >
-                {{ isExporting ? 'Saving and exporting...' : 'Save and export' }}
+                Save only
               </button>
+              <div class="px-1 pt-1 pb-2 text-[0.65rem] text-neutral-500 dark:text-neutral-400">
+                Saves only to the app's internal database — does not write or update any files,
+                even if formats are checked above.
+              </div>
             </div>
           </div>
         </template>
@@ -117,17 +161,48 @@ import ChevronDown from '~icons/mdi/chevron-down'
 import ContentSave from '~icons/mdi/content-save'
 import Bug from '~icons/mdi/bug'
 import CheckboxButton from '@/components/common/CheckboxButton.vue'
-import { invoke } from '@tauri-apps/api/core'
+import { useExportPreferences } from '@/composables/export-preferences.js'
+
+const props = defineProps({
+  isDirty: {
+    type: Boolean,
+    required: true,
+  },
+  isExporting: {
+    type: Boolean,
+    default: false,
+  },
+  hasAnyRomaji: {
+    type: Boolean,
+    default: false,
+  },
+  hasAnyTranslation: {
+    type: Boolean,
+    default: false,
+  },
+})
 
 const emit = defineEmits(['save', 'save-and-publish', 'export', 'debug'])
 
+const { refresh: refreshPreferences, save: savePreferences } = useExportPreferences()
+
+// Remembered across tracks (and app restarts) via the same shared
+// export-preferences backend fields the Download/manual Export popups use —
+// so picking ".lrc" once here doesn't reset back to unchecked on the next song.
 const exportPlainText = ref(false)
 const exportSyncedLrc = ref(false)
 const embedIntoTrack = ref(false)
 const tryEmbedLyrics = ref(false)
 
+// Editor-only, not part of the shared preferences — reset per track like before.
+const includeRomaji = ref(false)
+const includeTranslation = ref(false)
+
 const refreshEmbedConfig = async () => {
-  const config = await invoke('get_config')
+  const config = await refreshPreferences()
+  exportPlainText.value = config.export_txt
+  exportSyncedLrc.value = config.export_lrc
+  embedIntoTrack.value = config.export_embedded
   tryEmbedLyrics.value = config.try_embed_lyrics
 }
 
@@ -137,28 +212,41 @@ const hasSelectedExportFormat = computed(
   () => exportPlainText.value || exportSyncedLrc.value || embedIntoTrack.value
 )
 
-const handleExportClick = () => {
+// When a format is checked, the main button both saves and exports, so it
+// stays enabled whenever an export isn't already in flight (re-exporting the
+// current state is valid even without new changes). With nothing checked,
+// it's a plain save, so it only makes sense while there are unsaved changes.
+const isMainButtonDisabled = computed(() =>
+  hasSelectedExportFormat.value ? props.isExporting : !props.isDirty
+)
+
+const handleExportClick = async () => {
   if (!hasSelectedExportFormat.value) {
     return
   }
+
+  await savePreferences({
+    exportTxt: exportPlainText.value,
+    exportLrc: exportSyncedLrc.value,
+    ...(tryEmbedLyrics.value ? { exportEmbedded: embedIntoTrack.value } : {}),
+  })
 
   emit('export', {
     plainText: exportPlainText.value,
     syncedLrc: exportSyncedLrc.value,
     embedIntoTrack: embedIntoTrack.value,
+    includeRomaji: exportSyncedLrc.value && includeRomaji.value,
+    includeTranslation: exportSyncedLrc.value && includeTranslation.value,
   })
 }
 
-defineProps({
-  isDirty: {
-    type: Boolean,
-    required: true,
-  },
-  isExporting: {
-    type: Boolean,
-    default: false,
-  },
-})
+const handleMainButtonClick = () => {
+  if (hasSelectedExportFormat.value) {
+    handleExportClick()
+  } else {
+    emit('save')
+  }
+}
 </script>
 
 <style scoped>
@@ -167,11 +255,11 @@ defineProps({
 }
 
 .dropdown-item {
-  @apply flex items-center px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded cursor-pointer h-8 gap-2 w-full;
+  @apply flex items-center px-2 py-1 hover:bg-black/10 dark:hover:bg-white/10 rounded cursor-pointer h-8 gap-2 w-full;
 }
 
 .dropdown-divider {
-  @apply h-px bg-neutral-100 dark:bg-neutral-700 my-1;
+  @apply h-px bg-black/10 dark:bg-white/10 my-1;
 }
 
 .dropdown-label {

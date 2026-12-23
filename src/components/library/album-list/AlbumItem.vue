@@ -1,37 +1,40 @@
 <template>
   <div
-    class="flex w-full group hover:bg-neutral-50 hover:shadow hover:shadow-neutral-100/50 border border-transparent hover:border-neutral-100 transition rounded cursor-default dark:hover:bg-neutral-900 dark:hover:border-neutral-700 dark:hover:shadow-black/50"
+    class="group relative flex flex-col gap-2 p-3 rounded-2xl glass-surface hover:bg-black/10 dark:hover:bg-white/10 transition cursor-default"
+    @click="album && $emit('openAlbum', album)"
   >
-    <div v-if="album" class="p-1 flex flex-col grow" @click="$emit('openAlbum', album)">
-        <div class="font-bold text-sm text-neutral-800 dark:text-neutral-200">
-          {{ album.name }}
-        </div>
+    <div
+      class="relative w-full aspect-square rounded-xl overflow-hidden bg-black/10 dark:bg-white/5 flex items-center justify-center"
+    >
+      <img
+        v-if="coverSrc"
+        :src="coverSrc"
+        :alt="album?.name"
+        class="w-full h-full object-cover"
+        loading="lazy"
+      />
+      <MusicNote v-else class="text-3xl text-neutral-400 dark:text-neutral-600" />
 
-        <div class="flex items-center gap-2">
-          <div
-            class="text-sm text-neutral-500 group-hover:text-neutral-500 transition dark:text-neutral-400 dark:group-hover:text-neutral-400"
-          >
-            {{ album.tracks_count }} tracks
-          </div>
-          <div class="border-r border-neutral-300 h-3 flex-none dark:border-neutral-600" />
-          <div
-            class="text-sm text-neutral-500 group-hover:text-neutral-500 transition dark:text-neutral-400 dark:group-hover:text-neutral-400"
-          >
-            {{ album.artist_name }}
-          </div>
-        </div>
+      <button
+        v-if="album"
+        class="absolute bottom-1.5 right-1.5 flex items-center justify-center h-8 w-8 rounded-full bg-black/50 text-white opacity-0 group-hover:opacity-100 backdrop-blur hover:bg-hoa-1100 transition"
+        :disabled="album.id !== props.albumId"
+        :aria-label="`Download lyrics for ${album?.name ?? ''}`"
+        @click.stop.prevent="downloadLyricsMultiple"
+      >
+        <DownloadMultiple class="text-base" />
+      </button>
     </div>
 
-    <div class="flex items-center gap-2 p-1">
-      <div v-if="album" class="transition gap-1">
-        <button
-          class="text-neutral-800 hover:bg-hoa-1100 hover:text-white rounded p-2 transition dark:text-white dark:hover:bg-hoa-1100 dark:hover:text-white"
-          @click.stop.prevent="downloadLyricsMultiple"
-          :disabled="!album || album.id !== props.albumId"
-          :aria-label="`Download lyrics for ${album?.name ?? ''}`"
-        >
-          <DownloadMultiple />
-        </button>
+    <div v-if="album" class="flex flex-col min-w-0">
+      <div class="font-bold text-sm text-neutral-800 dark:text-neutral-200 truncate">
+        {{ album.name }}
+      </div>
+      <div class="text-xs text-neutral-500 dark:text-neutral-400 truncate">
+        {{ album.artist_name }}
+      </div>
+      <div class="text-[0.7rem] text-neutral-500 dark:text-neutral-500">
+        {{ album.tracks_count }} tracks
       </div>
     </div>
   </div>
@@ -39,14 +42,22 @@
 
 <script setup>
 import DownloadMultiple from '~icons/mdi/download-multiple'
-import { ref, onMounted, watch } from 'vue'
-import { invoke } from '@tauri-apps/api/core'
+import MusicNote from '~icons/mdi/music-note'
+import { ref, onMounted, watch, computed } from 'vue'
+import { invoke, convertFileSrc } from '@tauri-apps/api/core'
 import { useDownloadTrigger } from '@/composables/download-options.js'
 
-const props = defineProps(['albumId'])
+const props = defineProps({ albumId: { type: Number, required: true } })
 defineEmits(['openAlbum'])
 
 const album = ref(null)
+
+const coverSrc = computed(() => {
+  if (!album.value?.image_path) {
+    return null
+  }
+  return convertFileSrc(album.value.image_path)
+})
 
 const downloadLyricsMultiple = useDownloadTrigger(() =>
   album.value?.id === props.albumId

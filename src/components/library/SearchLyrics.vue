@@ -46,13 +46,22 @@
           </div>
         </div>
 
-        <div class="col-span-2 flex justify-center">
+        <div class="col-span-2 flex justify-center items-center gap-3">
           <button
             class="button rounded-full text-xs px-6 py-2"
             :class="{ 'button-disabled': loading, 'button-primary': !loading }"
             :disabled="loading"
           >
             Search
+          </button>
+          <button
+            type="button"
+            class="button button-normal rounded-full text-xs px-4 py-2"
+            title="Open a Google search for this song's lyrics in your browser"
+            @click="searchOnGoogle"
+          >
+            <Google class="text-sm" />
+            Search on Google
           </button>
         </div>
       </form>
@@ -67,7 +76,7 @@
             <div
               v-for="result in results"
               :key="result.id"
-              class="rounded bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition px-2 py-1 flex gap-2"
+              class="rounded-lg glass-surface hover:bg-black/10 dark:hover:bg-white/10 transition px-2 py-1 flex gap-2"
             >
               <div class="h-full overflow-hidden grow">
                 <div class="font-bold flex gap-1">
@@ -148,8 +157,20 @@
             </div>
           </div>
 
-          <div v-else class="flex justify-center items-center h-full text-sm text-neutral-400">
-            There is no lyrics record that matches your search
+          <div
+            v-else
+            class="flex flex-col gap-3 justify-center items-center h-full text-sm text-neutral-400"
+          >
+            <div>There is no lyrics record that matches your search</div>
+            <button
+              type="button"
+              class="button button-normal rounded-full text-xs px-4 py-2"
+              title="Open a Google search for this song's lyrics in your browser"
+              @click="searchOnGoogle"
+            >
+              <Google class="text-sm" />
+              Search on Google instead
+            </button>
           </div>
         </div>
       </div>
@@ -159,16 +180,18 @@
 
 <script setup>
 import { invoke } from '@tauri-apps/api/core'
+import { open } from '@tauri-apps/plugin-shell'
 import { computed, ref, onMounted } from 'vue'
 import Loading from '~icons/mdi/loading'
 import Eye from '~icons/mdi/eye'
 import ContentSave from '~icons/mdi/content-save'
+import Google from '~icons/mdi/google'
 import { useToast } from 'vue-toastification'
 import Preview from './search-lyrics/Preview.vue'
 import { useModal } from 'vue-final-modal'
 
 const toast = useToast()
-const props = defineProps(['searchingTrack'])
+const props = defineProps({ searchingTrack: { type: Object, default: null } })
 const emit = defineEmits(['close'])
 
 const loading = ref(true)
@@ -201,6 +224,18 @@ const { open: openPreviewModal, close: closePreviewModal } = useModal({
 
 const humanDuration = seconds => {
   return new Date(seconds * 1000).toISOString().slice(14, 19)
+}
+
+const searchOnGoogle = async () => {
+  const query = [artistName.value, title.value, 'lyrics'].filter(Boolean).join(' ')
+  const url = `https://www.google.com/search?q=${encodeURIComponent(query)}`
+
+  try {
+    await open(url)
+  } catch (error) {
+    console.error(error)
+    toast.error('Could not open the browser. Please try again.')
+  }
 }
 
 const doSearchLyrics = async () => {

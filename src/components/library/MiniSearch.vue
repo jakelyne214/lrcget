@@ -79,7 +79,7 @@ import Filter from '~icons/mdi/filter'
 import _debounce from 'lodash/debounce'
 import CheckboxButton from '@/components/common/CheckboxButton.vue'
 
-const props = defineProps(['activeTab'])
+const props = defineProps({ activeTab: { type: String, default: '' } })
 
 const { searchValue, setSearch, filters } = useSearchLibrary()
 
@@ -122,7 +122,7 @@ watch(searchValue, (newVal) => {
 }
 
 .dropdown-item {
-  @apply flex items-center px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded cursor-pointer;
+  @apply flex items-center px-2 py-1 hover:bg-black/10 dark:hover:bg-white/10 rounded cursor-pointer;
 }
 
 .dropdown-label {

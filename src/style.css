@@ -14,6 +14,40 @@ body {
   --slider-rail: #404040;
 }
 
+/* Liquid glass surfaces: frosted translucent panels used for the header bar,
+   the Now Playing bar, the lyrics side panel, and modals. Light and dark each
+   get their own tint since a dark-glass-on-white look reads as a bug. */
+.glass-surface {
+  @apply bg-white/70 border border-black/[0.06] backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.08)]
+  dark:bg-white/[0.06] dark:border-white/[0.12] dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)];
+}
+
+.glass-surface-strong {
+  @apply bg-white/85 border border-black/[0.08] backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.1)]
+  dark:bg-neutral-900/70 dark:border-white/[0.14] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.4)];
+}
+
+.glass-chip {
+  @apply rounded-full text-[0.65rem] font-bold px-2.5 h-7 flex items-center justify-center transition
+  bg-black/5 text-neutral-600 hover:bg-black/10
+  dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/15;
+}
+
+.glass-chip-active {
+  @apply bg-hoa-1100 text-white hover:bg-hoa-1200 dark:bg-hoa-1100 dark:hover:bg-hoa-1200;
+}
+
+/* Soft blurred color blobs behind the glass surfaces (the "liquid" in liquid
+   glass). Decorative only: aria-hidden, no pointer events, fixed behind content. */
+.app-ambient-glow {
+  @apply pointer-events-none fixed inset-0 overflow-hidden -z-10;
+}
+
+.app-ambient-glow span {
+  @apply absolute rounded-full opacity-[0.12] dark:opacity-25;
+  filter: blur(90px);
+}
+
 .titlebar {
   height: 30px;
   background: #171717;
@@ -43,13 +77,9 @@ body {
 }
 
 .button-normal {
-  @apply bg-neutral-100 hover:bg-neutral-200 text-neutral-900 active:bg-neutral-300
-  dark:bg-neutral-800 dark:text-neutral-100
-  dark:hover:bg-neutral-700 dark:active:bg-neutral-600;
-}
-
-.toolbar .button-normal {
-  @apply dark:bg-neutral-900;
+  @apply bg-black/5 hover:bg-black/10 text-neutral-900 active:bg-black/15
+  dark:bg-white/[0.07] dark:text-neutral-100
+  dark:hover:bg-white/[0.12] dark:active:bg-white/[0.16];
 }
 
 .button-primary {
@@ -57,13 +87,13 @@ body {
 }
 
 .button-secondary {
-  @apply bg-neutral-100 text-neutral-700 hover:bg-neutral-200 active:bg-neutral-300
-  dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700;
+  @apply bg-black/5 text-neutral-700 hover:bg-black/10 active:bg-black/15
+  dark:bg-white/[0.07] dark:text-neutral-200 dark:hover:bg-white/[0.12];
 }
 
 .button-working {
-  @apply bg-neutral-100 hover:bg-neutral-200 text-neutral-900 active:bg-neutral-300
-  dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700;
+  @apply bg-black/5 hover:bg-black/10 text-neutral-900 active:bg-black/15
+  dark:bg-white/[0.07] dark:text-neutral-100 dark:hover:bg-white/[0.12];
 }
 
 .button-disabled {
@@ -71,8 +101,8 @@ body {
 }
 
 .button-blend {
-  @apply hover:bg-neutral-100 text-neutral-900 active:bg-neutral-200
-  dark:hover:bg-neutral-800 dark:text-neutral-100;
+  @apply hover:bg-black/5 text-neutral-900 active:bg-black/10
+  dark:hover:bg-white/[0.07] dark:text-neutral-100;
 }
 
 .button-done {
@@ -80,7 +110,7 @@ body {
 }
 
 .button-tiny {
-  @apply text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100 rounded p-2 transition;
+  @apply text-neutral-600 hover:bg-black/10 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-neutral-100 rounded p-2 transition;
 }
 
 .link {
@@ -96,19 +126,15 @@ body {
 }
 
 .input {
-  @apply bg-white box-border border border-neutral-300 focus:border-hoa-1100 outline-none
+  @apply bg-black/5 box-border border border-black/10 focus:border-hoa-1100 outline-none
   text-sm rounded-full transition text-neutral-900 placeholder:text-neutral-400
-  dark:bg-neutral-900 dark:border-neutral-700 dark:focus:border-hoa-1100 dark:text-neutral-100
+  dark:bg-white/5 dark:border-white/10 dark:focus:border-hoa-1100 dark:text-neutral-100
   dark:placeholder:text-neutral-600;
 }
 
-.modal-content .input {
-  @apply dark:bg-neutral-800;
-}
-
 .select {
-  @apply box-border border border-neutral-300 rounded transition outline-none text-neutral-900 bg-white px-2 py-1 pr-6 text-sm
-  dark:border-neutral-600 dark:text-neutral-100 dark:bg-neutral-800;
+  @apply box-border border border-black/10 rounded transition outline-none text-neutral-900 bg-black/5 px-2 py-1 pr-6 text-sm
+  dark:border-white/10 dark:text-neutral-100 dark:bg-white/5;
   -webkit-appearance: none;
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%23525252' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -130,18 +156,14 @@ body {
 }
 
 .textarea {
-  @apply bg-white box-border border border-neutral-300 focus:border-hoa-1100 outline-none
+  @apply bg-black/5 box-border border border-black/10 focus:border-hoa-1100 outline-none
   text-sm rounded-lg transition text-neutral-900 placeholder:text-neutral-400 resize-none
-  dark:bg-neutral-900 dark:border-neutral-700 dark:focus:border-hoa-1100 dark:text-neutral-100
+  dark:bg-white/5 dark:border-white/10 dark:focus:border-hoa-1100 dark:text-neutral-100
   dark:placeholder:text-neutral-600;
 }
 
-.modal-content .textarea {
-  @apply dark:bg-neutral-800;
-}
-
 .modal-content {
-  @apply rounded-lg bg-white dark:bg-neutral-900 flex flex-col m-2 select-none text-neutral-900 dark:text-neutral-100;
+  @apply glass-surface-strong rounded-2xl flex flex-col m-2 select-none text-neutral-900 dark:text-neutral-100;
   overscroll-behavior: contain;
 }
 
@@ -218,7 +240,7 @@ body {
 }
 
 .v-popper--theme-lrcget-dropdown .v-popper__inner {
-  @apply bg-white dark:bg-neutral-800 rounded shadow-lg shadow-neutral-900/10 dark:shadow-black/50;
+  @apply glass-surface-strong rounded-lg;
 }
 
 .v-popper--theme-lrcget-dropdown .v-popper__arrow-outer {
@@ -261,7 +283,7 @@ body {
 }
 
 .secondary-page {
-  @apply absolute top-0 left-0 w-full h-full bg-white p-4 shadow-lg overflow-y-auto dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100;
+  @apply absolute top-0 left-0 w-full h-full glass-surface-strong rounded-none border-0 p-4 overflow-y-auto text-neutral-900 dark:text-neutral-100;
 }
 
 .secondary-page-back-button {

@@ -13,11 +13,15 @@
             {{ album.name }}
           </div>
           <div class="flex items-center gap-2">
-            <div class="text-sm text-neutral-800 group-hover:text-neutral-800 transition dark:text-white">
+            <div
+              class="text-sm text-neutral-800 group-hover:text-neutral-800 transition dark:text-white"
+            >
               {{ album.tracks_count }} tracks
             </div>
             <div class="border-r border-neutral-300 h-3 flex-none" />
-            <div class="text-sm text-neutral-800 group-hover:text-neutral-800 transition dark:text-white">
+            <div
+              class="text-sm text-neutral-800 group-hover:text-neutral-800 transition dark:text-white"
+            >
               {{ album.artist_name }}
             </div>
           </div>
@@ -83,7 +87,7 @@ import { invoke } from '@tauri-apps/api/core'
 import TrackItem from '../track-list/TrackItem.vue'
 import { useDownloadTrigger } from '@/composables/download-options.js'
 
-const props = defineProps(['album'])
+const props = defineProps({ album: { type: Object, required: true } })
 const emit = defineEmits(['back', 'playTrack', 'downloadLyrics'])
 
 const trackIds = ref([])
@@ -113,7 +117,9 @@ const downloadLyrics = track => {
 }
 
 const downloadAlbumLyrics = useDownloadTrigger(() => ({
-  type: 'album', id: props.album.id, name: props.album.name,
+  type: 'album',
+  id: props.album.id,
+  name: props.album.name,
 }))
 
 onMounted(async () => {

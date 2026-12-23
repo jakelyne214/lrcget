@@ -77,7 +77,10 @@ struct LyricsfileMetadata {
 #[derive(Debug, Serialize, Deserialize)]
 struct LyricsfileLine {
     text: String,
-    start_ms: i64,
+    // A line may not have been synced yet (user is still sync in progress
+    // and saves partway through), so this can't be a required field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    start_ms: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     end_ms: Option<i64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -239,7 +242,7 @@ fn parse_lrc_lines(synced_lyrics: &str) -> Vec<LyricsfileLine> {
 
             LyricsfileLine {
                 text: timed_line.text.clone(),
-                start_ms,
+                start_ms: Some(start_ms),
                 end_ms,
                 words: Vec::new(),
             }
@@ -251,13 +254,20 @@ fn lines_to_lrc(lines: &[LyricsfileLine]) -> Option<String> {
     let mut output = String::new();
 
     for line in lines {
+        // Lines the user hasn't synced yet don't have a timestamp to write,
+        // and LRC can't represent an un-timed line, so they're left out of
+        // the derived .lrc text (they're still kept in `lines` itself).
+        let Some(start_ms) = line.start_ms else {
+            continue;
+        };
+
         let text = if !line.words.is_empty() {
             line.words.iter().map(|word| word.text.as_str()).collect()
         } else {
             line.text.clone()
         };
 
-        output.push_str(&format!("{} {}\n", format_timestamp(line.start_ms), text));
+        output.push_str(&format!("{} {}\n", format_timestamp(start_ms), text));
     }
 
     normalize_non_empty(Some(output.as_str()))
@@ -268,6 +278,40 @@ fn duration_to_ms(duration: f64) -> Option<i64> {
         Some((duration * 1000.0).round() as i64)
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Reproduces the real bug: saving mid-sync (some lines timed, some not
+    // yet) used to fail the whole save with "missing field `start_ms`"
+    // because the line struct required it.
+    #[test]
+    fn parse_lyricsfile_accepts_lines_without_start_ms() {
+        let yaml = r#"
+version: "1.0"
+metadata:
+  title: Test
+  artist: Test
+  instrumental: false
+lines:
+  - text: synced line
+    start_ms: 1000
+  - text: not yet synced line
+plain: "synced line\nnot yet synced line"
+"#;
+
+        let parsed = parse_lyricsfile(yaml).expect("should parse despite missing start_ms");
+        assert_eq!(
+            parsed.synced_lyrics.as_deref(),
+            Some("[00:01.00] synced line\n")
+        );
+        assert_eq!(
+            parsed.plain_lyrics.as_deref(),
+            Some("synced line\nnot yet synced line")
+        );
     }
 }
 

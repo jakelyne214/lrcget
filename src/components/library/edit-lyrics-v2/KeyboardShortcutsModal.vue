@@ -90,7 +90,7 @@
                       ? 'bg-amber-100 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
                       : shortcut.id && isShortcutModified(shortcut)
                         ? 'bg-hoa-100 dark:bg-hoa-1200/40 border-hoa-300 dark:border-hoa-800 text-hoa-900 dark:text-hoa-200'
-                      : 'bg-neutral-100 dark:bg-neutral-700 border-neutral-200 dark:border-neutral-600'
+                      : 'bg-black/5 dark:bg-white/10 border-black/10 dark:border-white/10'
                   "
                 >
                   {{ key }}

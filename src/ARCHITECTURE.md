@@ -51,6 +51,27 @@ Module-level ref composables (singletons by design):
 
 **Boot Flow**: `main.js` → Vue app init → `App.vue` checks `get_init()` → shows `ChooseDirectory.vue` (setup) or `Library.vue` (main). Loads config, applies theme, starts downloader loop.
 
+## Liquid Glass Theme & Lyrics Display Layout
+
+Visual theme: frosted "glass" surfaces (`glass-surface` / `glass-surface-strong` / `glass-chip` classes in `style.css`, light + dark variants) applied to `#library-header`, `.modal-content` (all modals), the Now Playing bar, and the lyrics ticker/side panel. `App.vue` renders a decorative `.app-ambient-glow` layer (blurred accent-colored blobs, `position: fixed`, `-z-10`, `pointer-events-none`) behind everything; the content wrapper's own opaque background was removed so the glow shows through the glass panels' translucency and in the gaps between list rows.
+
+**Lyrics display preferences** (`composables/lyrics-display.js`, module-level singleton, persisted in `localStorage` under `lrcget.lyricsDisplay` — deliberately not backend `config_data`):
+- `layout`: `'ticker'` (default, bottom bar) or `'side'` (docked panel next to the library content). Chosen via `Config.vue`'s "Lyrics display" radio group, or implicitly by using the quick toggle.
+- `showLyrics`, `showRomaji`, `showTranslation`: quick toggles, exposed as icon/chip buttons in `LibraryHeader.vue` (only shown when the currently playing track actually has synced lyrics / romaji / translation, mirroring the `hasAnyRomaji`/`hasAnyTranslation` pattern from the editor).
+
+**Shared playback-lines logic** (`composables/now-playing/useSyncedLyricsLines.js`): parsing, current-line/word highlighting, and romaji/translation presence checks, used by both `LyricsViewer.vue` (ticker) and `LyricsSidePanel.vue` (side panel) so the two layouts can't drift apart. `NowPlaying.vue` renders `LyricsViewer` only when `layout === 'ticker' && showLyrics`; `Library.vue` renders `LyricsSidePanel` (beside `#library-content`, in a flex row) only when `layout === 'side' && showLyrics` and the playing track has non-instrumental synced lines. Plain (unsynced) lyrics always use `PlainLyricsViewer` in the ticker position regardless of layout mode — the side panel is specifically for synced lyrics.
+
+**Test note:** any component that imports `usePlayer()` (directly or transitively) pulls in `composables/player.js`'s module-level `listen(...)` calls to `@tauri-apps/api/event`. Tests that dynamically import such a component (`export-workflows.test.js`, `download-options.test.js`, both of which import `LibraryHeader.vue`) must mock `@tauri-apps/api/event` the same way they mock `@tauri-apps/api/core`, or the `listen()` call throws (`window is not defined`) in Vitest's Node environment.
+
+### Album Grid
+
+`AlbumList.vue` renders a responsive glass-card grid instead of a flat list, virtualized **by row** (not by item) since `@tanstack/vue-virtual` doesn't natively support a reflowing grid:
+- A `ResizeObserver` on the scroll container tracks `containerWidth`; `columnsCount` is derived from it (`MIN_CARD_WIDTH = 170`, `GAP = 16`), and `rowCount = ceil(albumIds.length / columnsCount)`.
+- Each virtual "row" is a CSS grid (`grid-template-columns: repeat(columnsCount, minmax(0, 1fr))`) holding a slice of `albumIds` (`rowAlbumIds(rowIndex)`), so column count adapts to window width without re-virtualizing item-by-item.
+- `estimateSize` uses `cardWidth + CARD_TEXT_HEIGHT` (76px) since each card is a square cover (`aspect-square`) plus title/artist/track-count text below it.
+- `AlbumItem.vue` shows the cover via `convertFileSrc(album.image_path)` in an `<img>`, falling back to a generic `MusicNote` icon tile when `image_path` is null (no embedded art, or the album predates the cover-art scanner feature — see `src-tauri/ARCHITECTURE.md`'s Cover Art Extraction section). The per-album download button is an overlay on the cover, visible on hover.
+- `ArtistList.vue` was deliberately left as a plain list — artists have no cover-art concept in this app.
+
 ## UI Architecture
 
 **Main Shells**:
@@ -82,7 +103,7 @@ Module-level ref composables (singletons by design):
 | Aspect | Details |
 |--------|---------|
 | **Display** | `LyricsViewer.vue` (synced) / `PlainLyricsViewer.vue`. Click to `seek()` |
-| **Search** | `SearchLyrics.vue` + `Preview.vue` for LRCLIB lookup. Search results come from the lightweight v2 summaries and show availability badges (Word Synced / Synced / Plain / Instrumental); preview and apply fetch the selected record with `retrieve_lyrics_by_id` / `apply_lyrics`. Word-level highlight when the fetched lyricsfile has word timings. |
+| **Search** | `SearchLyrics.vue` + `Preview.vue` for LRCLIB lookup. Search results come from the lightweight v2 summaries and show availability badges (Word Synced / Synced / Plain / Instrumental); preview and apply fetch the selected record with `retrieve_lyrics_by_id` / `apply_lyrics`. Word-level highlight when the fetched lyricsfile has word timings. A "Search on Google" button (always visible next to Search, and emphasized in the no-results empty state) opens `https://www.google.com/search?q=<artist> <title> lyrics` in the OS default browser via `@tauri-apps/plugin-shell`'s `open()` (already permitted — `shell:allow-open` in `capabilities/*.json`), as a fallback the user can use with the existing "Paste LRC content" manual-entry flow in the editor. No other lyrics providers besides LRCLIB are integrated yet — see `lrcget-redesign-plan.md` memory for the Genius/Musixmatch/NetEase evaluation. |
 | **Normalization** | `normalizeLrclibLyrics()` derives plain/synced/instrumental from `lyricsfile` when LRCLIB omits direct fields |
 | **Edit/Publish** | `EditLyricsV2.vue` + `useEditLyricsV2Publish.js` + `useEditLyricsV2Export.js`. For detailed editor behavior, see **Edit/Publish Details** below. |
 | **Keyboard Shortcuts** | `KeyboardShortcutsModal.vue` + shared registry in `composables/edit-lyrics-v2/shortcutRegistry.js`. See **Keyboard Shortcuts Details** below. |
@@ -120,6 +141,9 @@ Shared fields are `export_txt`, `export_lrc`, and `export_embedded`. `auto_expor
 - Synced lines: multi-line selection via drag and Ctrl/Cmd+click, with floating bulk rewind/forward/delete toolbar
 - Synced line nudge shortcuts: `Left`/`Right` adjust selected line start by `-/+100ms`; `Shift+Left`/`Shift+Right` adjust selected line end by `-/+100ms`
 - End timestamp visibility: in synced rows, the end timestamp pill stays visible even without hover when it differs from the next line's start timestamp (helps surface gaps/overlaps), and color-codes direction (`before` = gap, `after` = overlap)
+- Gap/overlap fixing: clicking a mismatched end-timestamp pill, or the dedicated per-line wand button next to it (`SyncedLyricsLineRow.vue`, shown when `hasEndTimestampDiffDirection`), both snap that line's end to the next line's start (`snapEndToNextLineStart`). A header button (shown only when gaps exist, badged with the count) runs `fixAllLineEndGaps()` to make every line's end match the next line's start in one click. Lines are only ever auto-linked once at first sync (see `syncLineToCurrentProgress`'s `shouldSetPrevEndMs` guard) — these actions are the way to re-link a line whose end was later edited independently.
+- Re-syncing an already-synced line's start (`syncLineToCurrentProgress`, e.g. fixing a mis-tapped shortcut) shifts that line's own `end_ms` by the same offset as the start — not just its word boundaries, which already shifted this way — so correcting a slipped tap preserves the line's duration instead of leaving a stale end behind the new start. The shifted end is clamped to never go below the new start. Covered by `useEditLyricsV2Document.test.js`.
+- Romaji/translation: optional per-line `romaji`/`translation` string fields (see `LYRICSFILE_CONCEPT.md`), editor-only — the Rust backend never reads or writes them. Two header toggles ("Romaji"/"Translation") show/hide an extra editable row per synced line; `useEditLyricsV2Document.js` exposes `updateLineRomaji`/`updateLineTranslation`/`hasAnyRomaji`/`hasAnyTranslation`. The Now Playing `LyricsViewer.vue` shows them under the active line in the expanded view, gated by its own per-device toggles persisted in `localStorage` (not backend config). Export opt-in: the export dropdown's "+ Romaji"/"+ Translation" checkboxes (enabled only alongside `.lrc`) interleave each layer as an extra same-timestamp LRC line via `buildMergedLyricsfileForExport()` (`src/utils/lyricsfile.js`), built as a throwaway document passed only to that one `export_lyrics` call — `.txt`/embedded export and LRCLIB publishing always use the canonical single-line content
 - Player bar: playback speed control (`0.5x`-`2.0x`)
 - Line status: each synced line row shows a tiny word-sync status dot
 - Word timing: multi-separator selection (Ctrl/Cmd+click + Shift+click), merge separators (`Delete`/`Backspace`), hover split preview snapped to grapheme boundaries, double-click split at cursor, and `Z` syncs selected separator then advances (last-word sync advances to next line)

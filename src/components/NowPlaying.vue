@@ -1,16 +1,19 @@
 <template>
-  <div id="player-bar">
+  <div id="player-bar" class="mx-3 mb-3">
     <LyricsViewer
-      v-if="hasSyncedLyrics && !instrumental"
+      v-if="showTickerLyrics && hasSyncedLyrics && !instrumental"
       :lyricsfile="lyricsfile"
       :duration="duration"
       :progress="progress"
       @lyrics-clicked="lyricsClicked"
     />
-    <PlainLyricsViewer v-else-if="hasPlainLyrics && !instrumental" :lyricsfile="lyricsfile" />
-    <div v-else class="border-t border-neutral-200/50 dark:border-neutral-800/50" />
+    <PlainLyricsViewer
+      v-else-if="showTickerLyrics && hasPlainLyrics && !instrumental"
+      :lyricsfile="lyricsfile"
+    />
+    <div v-else class="border-t border-black/5 dark:border-white/10" />
     <div
-      class="bg-neutral-50 backdrop-blur px-4 py-3 flex-none flex flex-col justify-center items-center gap-3 dark:bg-neutral-900"
+      class="glass-surface-strong rounded-2xl overflow-hidden px-4 py-3 flex-none flex flex-col justify-center items-center gap-3"
     >
       <div class="w-full flex gap-1 justify-center items-center">
         <div class="flex-none w-12 text-xs text-neutral-800 dark:text-neutral-500">
@@ -29,9 +32,13 @@
               {{ playingTrack.title }}
             </div>
             <div class="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-1">
-              <span class="cursor-pointer hover:underline" @click="goToAlbum">{{ playingTrack.album_name }}</span>
+              <span class="cursor-pointer hover:underline" @click="goToAlbum">{{
+                playingTrack.album_name
+              }}</span>
               <span> · </span>
-              <span class="cursor-pointer hover:underline" @click="goToArtist">{{ playingTrack.artist_name }}</span>
+              <span class="cursor-pointer hover:underline" @click="goToArtist">{{
+                playingTrack.artist_name
+              }}</span>
             </div>
           </div>
         </div>
@@ -73,7 +80,10 @@
         </div>
 
         <div class="basis-1/3 flex-1 flex justify-end items-center gap-2">
-          <PlaybackSpeedControl :model-value="playbackSpeed" @update:model-value="setPlaybackSpeed" />
+          <PlaybackSpeedControl
+            :model-value="playbackSpeed"
+            @update:model-value="setPlaybackSpeed"
+          />
           <VolumeSlider :volume="volume" @set-volume="setPlayerVolume" />
         </div>
       </div>
@@ -95,6 +105,7 @@ import Rewind_10 from '~icons/mdi/rewind-10'
 import FastForward_10 from '~icons/mdi/fast-forward-10'
 import { usePlayer } from '@/composables/player.js'
 import { useGlobalState } from '@/composables/global-state.js'
+import { useLyricsDisplay } from '@/composables/lyrics-display.js'
 import VolumeSlider from './now-playing/VolumeSlider.vue'
 import { humanDuration } from '@/utils/human-duration'
 import { parseLyricsfile } from '@/utils/lyricsfile.js'
@@ -102,6 +113,9 @@ import { useLibraryNavigation } from '@/composables/library-navigation.js'
 
 const { isHotkey } = useGlobalState()
 const { navigateToAlbum, navigateToArtist } = useLibraryNavigation()
+const { layout: lyricsLayout, showLyrics } = useLyricsDisplay()
+
+const showTickerLyrics = computed(() => lyricsLayout.value === 'ticker' && showLyrics.value)
 
 const goToAlbum = () => {
   if (playingTrack.value?.album_id) {
@@ -176,11 +190,6 @@ const reverse10 = computed(() => {
   }
   return Math.max(0, progress.value - 10)
 })
-
-const setVolume = event => {
-  const volume = parseFloat(event.target.value)
-  setPlayerVolume(volume)
-}
 
 const lyricsClicked = line => {
   seek(line.timestamp)

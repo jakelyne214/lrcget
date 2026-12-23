@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
+// player.js listens for Tauri events at module scope; without this mock, importing
+// any component that pulls in usePlayer() (e.g. LibraryHeader.vue) throws in Node.
+vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn().mockResolvedValue(() => {}) }))
 vi.mock('../components/library/MiniSearch.vue', () => ({ default: {} }))
 
 beforeEach(() => {
@@ -156,7 +159,9 @@ describe('submitted export choices', () => {
     downloader.addToQueue([3], choice)
     downloader.addToQueue([4]) // Other download entry points do not inherit remembered formats.
     void downloader.downloadNext()
-    await vi.advanceTimersByTimeAsync(5)
+    // Each of the first 3 downloads is followed by a 500-750ms request-spacing
+    // delay before the next one starts; advance past the worst case (3 * 750ms).
+    await vi.advanceTimersByTimeAsync(2500)
     const calls = invoke.mock.calls
       .filter(([name]) => name === 'download_lyrics')
       .map(([, args]) => args)

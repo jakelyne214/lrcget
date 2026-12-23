@@ -128,6 +128,21 @@ trait ServiceAccess {
 
 **Performance:** 100K files HDD ~30-90s faster, SSD ~5-10s faster; Memory ~10MB vs ~200MB old
 
+### Cover Art Extraction
+
+`scanner::metadata::CoverArt` finds cover art for a track and saves it to `<app_data_dir>/covers/<album_id>.<ext>` (`CoverArt::save()`), returning that path for `albums.image_path`.
+
+**Two sources, tried in order** (`CoverArt::from_path()`):
+1. **Embedded picture** (`tag.pictures().first()`, via lofty).
+2. **Sidecar image file** in the track's own directory — many libraries (CD rips, torrents, tools like Mp3tag without "embed cover" enabled) ship cover art this way instead of in the tag. Matched by normalizing each image file's name (strip extension, strip leading digits/`.`/`-`/`_`/whitespace, lowercase) against the keywords `cover`, `folder`, `front`, `album`, `albumart`, in that priority order. This is deliberately more than an exact-filename check: a numbered CD-booklet scan set like `00 Booklet Front.jpg`, `01 Back.jpg`, …, `07 Front.jpg` normalizes `"07 Front.jpg"` to `"front"` (a match) while `"00 Booklet Front.jpg"` normalizes to `"booklet front"` (not a match) — see `scanner::metadata::sidecar_cover_tests` for the exact cases this guards against.
+
+**Where it runs:**
+- When a **new** album is created during a scan (the `Err(_)` branch of `find_album_tx` in `insert_new_track`), using the triggering track's file.
+- **Backfill pass** (`backfill_missing_album_covers()`, end of every `scan_library()` call, its own transaction): finds every album with `image_path IS NULL` via `db::find_albums_missing_cover()`, picks any one of its tracks (`db::find_any_track_path_for_album()`), and retries extraction. This means covers for albums that predate this feature, or whose first-seen track had no cover available, show up after a normal incremental rescan — a full/reset rescan is **not** required. Bounded by album count, not file count, so it's cheap even on a large library; an album that genuinely has no cover anywhere just gets silently retried (and still gives up) on every future scan.
+- `covers_dir` (`Option<&Path>`, `<app_data_dir>/covers`) is threaded from the `scan_library`/`full_scan_library` commands (`covers_dir_for()` in `main.rs`) down through `scan_library()` → `process_batch()` → `insert_new_track()`, and separately into the backfill pass. `None` (app data dir unresolvable) or any extraction/write failure silently skips the cover — never a scan error.
+
+Served to the frontend via Tauri's asset protocol (already enabled with `"scope": ["**"]` in `tauri.conf.json`) using `convertFileSrc(album.image_path)` — no custom Rust command needed to serve the image.
+
 ### FTS5 Search
 
 Library search (tracks, albums, artists) uses SQLite FTS5 virtual tables for tokenized, prefix-matching full-text search. A runtime `fts5_enabled()` check verifies the virtual tables exist; if missing, queries transparently fall back to `LIKE` on `*_lower` columns.

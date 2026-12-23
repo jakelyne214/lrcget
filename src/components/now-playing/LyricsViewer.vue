@@ -7,7 +7,7 @@
       <transition name="slide-fade" mode="out-in">
         <div
           v-if="expanded"
-          class="full-viewer absolute bottom-0 left-0 w-full h-[40vh] bg-neutral-50 dark:bg-neutral-900 border-t border-neutral-200/50 dark:border-neutral-800/50 overflow-hidden"
+          class="full-viewer absolute bottom-0 left-0 w-full h-[40vh] glass-surface rounded-t-2xl overflow-hidden"
         >
           <div class="relative h-full">
             <div class="flex justify-center items-center h-6 w-full relative z-10">
@@ -52,11 +52,18 @@
                 <template v-else>
                   {{ line.text }}
                 </template>
+
+                <span v-if="showRomaji && line.romaji" class="block text-sm italic opacity-70">
+                  {{ line.romaji }}
+                </span>
+                <span v-if="showTranslation && line.translation" class="block text-sm opacity-70">
+                  {{ line.translation }}
+                </span>
               </p>
             </div>
 
             <button
-              class="z-10 absolute bottom-2 right-2 flex items-center gap-1 px-3 py-1 rounded text-xs font-bold bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 shadow"
+              class="z-10 absolute bottom-2 right-2 flex items-center gap-1 px-3 py-1 rounded text-xs font-bold glass-chip"
               type="button"
               :aria-label="copied ? 'Copied' : 'Copy'"
               @click.stop="onCopy"
@@ -66,17 +73,17 @@
             </button>
 
             <div
-              class="absolute top-0 left-0 w-full h-10 bg-gradient-to-b from-neutral-50 dark:from-neutral-900 pointer-events-none"
+              class="absolute top-0 left-0 w-full h-10 bg-gradient-to-b from-white/70 dark:from-neutral-900/70 pointer-events-none"
             />
             <div
-              class="absolute bottom-0 left-0 w-full h-10 bg-gradient-to-t from-neutral-50 dark:from-neutral-900 pointer-events-none"
+              class="absolute bottom-0 left-0 w-full h-10 bg-gradient-to-t from-white/70 dark:from-neutral-900/70 pointer-events-none"
             />
           </div>
         </div>
       </transition>
 
       <div
-        class="mini-viewer transition cursor-pointer top-0 left-0 w-full h-12 bg-neutral-50 dark:bg-neutral-900 border-t border-neutral-200/50 dark:border-neutral-800/50 flex flex-col"
+        class="mini-viewer transition cursor-pointer top-0 left-0 w-full h-12 glass-surface rounded-t-2xl mb-2 flex flex-col"
         :class="{ 'invisible opacity-0': expanded }"
         @click="expand"
       >
@@ -123,72 +130,34 @@
 <script setup>
 import DragHorizontal from '~icons/mdi/drag-horizontal'
 import ContentCopy from '~icons/mdi/content-copy'
-import { ref, watch, nextTick } from 'vue'
-import { computed } from 'vue'
-import { parseLyricsfile } from '@/utils/lyricsfile.js'
+import { ref, watch, nextTick, computed, toRef } from 'vue'
+import { useSyncedLyricsLines } from '@/composables/now-playing/useSyncedLyricsLines.js'
+import { useLyricsDisplay } from '@/composables/lyrics-display.js'
 
-const props = defineProps(['duration', 'progress', 'lyricsfile'])
+const props = defineProps({
+  duration: { type: Number, default: 0 },
+  progress: { type: Number, default: 0 },
+  lyricsfile: { type: String, default: '' },
+})
 const emit = defineEmits(['lyricsClicked'])
 
 const expanded = ref(false)
 const currentLineElementOffset = ref(null)
 const copied = ref(false)
 
-const parsedLyricsfile = computed(() => {
-  if (!props.lyricsfile) {
-    return null
-  }
-  return parseLyricsfile(props.lyricsfile)
-})
+const { showRomaji, showTranslation } = useLyricsDisplay()
 
-const syncedLines = computed(() => {
-  if (!parsedLyricsfile.value) {
-    return []
-  }
-  return parsedLyricsfile.value.syncedLines || []
-})
-
-const progressMs = computed(() => (props.progress ?? 0) * 1000)
-
-// Check if a line is currently playing based on its own time range
-const isLinePlaying = (line, index) => {
-  if (!line || !Number.isFinite(line.start_ms)) {
-    return false
-  }
-  const lineStart = line.start_ms
-  const lineEnd = Number.isFinite(line.end_ms)
-    ? line.end_ms
-    : (syncedLines.value[index + 1]?.start_ms ?? Infinity)
-  return progressMs.value >= lineStart && progressMs.value < lineEnd
-}
-
-// For minimal view: find the primary playing line (prioritize by start time if multiple overlap)
-const primaryPlayingLineIndex = computed(() => {
-  const lines = syncedLines.value
-  if (!lines || lines.length === 0) {
-    return -1
-  }
-
-  // Find all lines that are currently playing
-  const playingIndices = []
-  for (let i = 0; i < lines.length; i++) {
-    if (isLinePlaying(lines[i], i)) {
-      playingIndices.push(i)
-    }
-  }
-
-  if (playingIndices.length === 0) {
-    // No line is playing, find the most recent past line
-    for (let i = lines.length - 1; i >= 0; i--) {
-      if (progressMs.value >= lines[i].start_ms) {
-        return i
-      }
-    }
-    return -1
-  }
-
-  // Return the line with the latest start time (most recently started)
-  return playingIndices[playingIndices.length - 1]
+const {
+  syncedLines,
+  progressMs,
+  isLinePlaying,
+  primaryPlayingLineIndex,
+  hasWordSync,
+  getLineWords,
+  isWordPlaying,
+} = useSyncedLyricsLines({
+  lyricsfile: toRef(props, 'lyricsfile'),
+  progress: toRef(props, 'progress'),
 })
 
 const currentLyrics = computed(() => {
@@ -199,55 +168,6 @@ const currentLyrics = computed(() => {
   const line = syncedLines.value[index]
   return line?.text || '…'
 })
-
-const getCurrentWordIndex = (line, currentTimeMs) => {
-  if (!line?.words || !Array.isArray(line.words) || line.words.length === 0) {
-    return -1
-  }
-
-  for (let i = 0; i < line.words.length; i++) {
-    const word = line.words[i]
-    const nextWord = line.words[i + 1]
-    const wordStart = word.start_ms
-    const wordEnd = nextWord ? nextWord.start_ms : Infinity
-
-    if (currentTimeMs >= wordStart && currentTimeMs < wordEnd) {
-      return i
-    }
-  }
-
-  return -1
-}
-
-const hasWordSync = (lines, index) => {
-  if (!lines || index === null || index < 0) {
-    return false
-  }
-  const line = lines[index]
-  return line && line.words && Array.isArray(line.words) && line.words.length > 0
-}
-
-const getLineWords = (lines, index) => {
-  if (!lines || index === null || index < 0) {
-    return []
-  }
-  const line = lines[index]
-  if (!line || !line.words || !Array.isArray(line.words)) {
-    return []
-  }
-  return line.words
-}
-
-const isWordPlaying = (lines, lineIndex, wordIndex, progressMs) => {
-  if (!lines || lineIndex === null || lineIndex < 0) {
-    return false
-  }
-  const line = lines[lineIndex]
-  if (!line || !line.words || !Array.isArray(line.words)) {
-    return false
-  }
-  return getCurrentWordIndex(line, progressMs) === wordIndex
-}
 
 // For expanded view scrolling: use the primary playing line for scroll position
 const updateCurrentLineElementOffset = () => {
@@ -293,7 +213,7 @@ const onCopy = async () => {
     await navigator.clipboard.writeText(text)
     copied.value = true
     setTimeout(() => (copied.value = false), 1500)
-  } catch (e) {
+  } catch {
     // swallow
   }
 }
