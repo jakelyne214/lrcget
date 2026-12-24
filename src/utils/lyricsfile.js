@@ -318,6 +318,31 @@ export const normalizeLrclibLyrics = item => {
   }
 }
 
+// Returns a copy of syncedLines with romaji and/or translation fields
+// removed — used when publishing to LRCLIB so the user can contribute just
+// the original synced lyrics without their personal romaji/translation,
+// without having to delete that data from the track's own saved file.
+export const stripRomajiAndTranslation = (syncedLines, { keepRomaji = false, keepTranslation = false } = {}) => {
+  if (!Array.isArray(syncedLines)) {
+    return []
+  }
+
+  if (keepRomaji && keepTranslation) {
+    return syncedLines
+  }
+
+  return syncedLines.map(line => {
+    const nextLine = { ...line }
+    if (!keepRomaji) {
+      delete nextLine.romaji
+    }
+    if (!keepTranslation) {
+      delete nextLine.translation
+    }
+    return nextLine
+  })
+}
+
 export const serializeLyricsfile = ({
   track,
   plainLyrics,

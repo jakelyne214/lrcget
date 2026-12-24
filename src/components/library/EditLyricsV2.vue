@@ -77,6 +77,16 @@
         >
           Translation
         </button>
+        <button
+          v-if="showRomaji"
+          class="button button-normal p-1.5 rounded-full text-sm h-8 w-8"
+          :class="{ 'animate-spin': isGeneratingRomaji }"
+          :disabled="isGeneratingRomaji"
+          title="Auto-generate romaji/pinyin for every empty line"
+          @click="handleGenerateAllRomaji"
+        >
+          <Translate class="text-base" />
+        </button>
       </div>
 
       <button
@@ -165,6 +175,7 @@
         @update:model-value="updateSyncedLines"
         @update-romaji="updateLineRomaji"
         @update-translation="updateLineTranslation"
+        @auto-romaji-line="handleGenerateLineRomaji"
         @update:selected-line-index="selectSyncedLine"
         @update:selected-line-indices="handleUpdateSelectedLineIndices"
         @editing-state-change="setSyncedLineEditingState"
@@ -209,6 +220,7 @@ import SyncedLyricsEditor from '@/components/library/edit-lyrics-v2/SyncedLyrics
 import KeyboardShortcutsModal from '@/components/library/edit-lyrics-v2/KeyboardShortcutsModal.vue'
 import Keyboard from '~icons/mdi/keyboard'
 import AutoFix from '~icons/mdi/auto-fix'
+import Translate from '~icons/mdi/translate'
 import { useEditLyricsV2Document } from '@/composables/edit-lyrics-v2/useEditLyricsV2Document.js'
 import { useEditLyricsV2Hotkeys } from '@/composables/edit-lyrics-v2/useEditLyricsV2Hotkeys.js'
 import { useEditLyricsV2Publish } from '@/composables/edit-lyrics-v2/useEditLyricsV2Publish.js'
@@ -330,6 +342,65 @@ const handleFixAllLineEndGaps = () => {
   }
 }
 
+const isGeneratingRomaji = ref(false)
+
+const handleGenerateAllRomaji = async () => {
+  if (isGeneratingRomaji.value) {
+    return
+  }
+
+  // Only fill in lines that don't already have romaji, so this can never
+  // overwrite anything the user (or a previous run) already wrote by hand.
+  const targets = syncedLines.value
+    .map((line, index) => ({ index, text: line?.text || '', romaji: line?.romaji }))
+    .filter(({ text, romaji }) => text.trim() && !romaji)
+
+  if (targets.length === 0) {
+    toast.info('No empty romaji lines to fill in')
+    return
+  }
+
+  isGeneratingRomaji.value = true
+  try {
+    let filledCount = 0
+    for (const { index, text } of targets) {
+      const romaji = await invoke('transliterate_line', { text })
+      if (romaji) {
+        updateLineRomaji(index, romaji)
+        filledCount += 1
+      }
+    }
+
+    if (filledCount > 0) {
+      toast.success(`Generated romaji for ${filledCount} line(s)`)
+    } else {
+      toast.info('No Japanese/Chinese text found to romanize')
+    }
+  } catch (error) {
+    toast.error(`Failed to generate romaji: ${error}`)
+  } finally {
+    isGeneratingRomaji.value = false
+  }
+}
+
+const handleGenerateLineRomaji = async lineIndex => {
+  const line = syncedLines.value[lineIndex]
+  if (!line?.text?.trim()) {
+    return
+  }
+
+  try {
+    const romaji = await invoke('transliterate_line', { text: line.text })
+    if (romaji) {
+      updateLineRomaji(lineIndex, romaji)
+    } else {
+      toast.info('No Japanese/Chinese text found to romanize in this line')
+    }
+  } catch (error) {
+    toast.error(`Failed to generate romaji: ${error}`)
+  }
+}
+
 const codemirrorStyle = ref({
   fontSize: 1.0,
 })
@@ -337,7 +408,9 @@ const codemirrorStyle = ref({
 const { saveAndPublish } = useEditLyricsV2Publish({
   audioSource: audioSourceRef,
   lyricsfileDocument: lyricsfileDocument,
-  serializedLyricsfile,
+  plainLyrics,
+  syncedLines,
+  isInstrumental,
   saveLyrics,
 })
 

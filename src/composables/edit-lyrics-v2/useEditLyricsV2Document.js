@@ -541,9 +541,6 @@ export function useEditLyricsV2Document({ audioSource, lyricsfile, trackId, prog
         null,
     }
 
-    console.log(lyricsfileDocument.value)
-    console.log(trackData)
-
     return (
       serializeLyricsfile({
         track: trackData,

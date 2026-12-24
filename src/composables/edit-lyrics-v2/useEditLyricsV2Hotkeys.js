@@ -42,6 +42,10 @@ export function useEditLyricsV2Hotkeys({
       }
 
       event.preventDefault()
+      // See useEditLyricsV2SyncedHotkeys.js for why this also stops
+      // propagation: it keeps this editor's own shortcuts from ever also
+      // triggering the global now-playing player bar's bindings.
+      event.stopImmediatePropagation()
       runGlobalAction(binding.id)
       return
     }
@@ -56,17 +60,18 @@ export function useEditLyricsV2Hotkeys({
       }
 
       event.preventDefault()
+      event.stopImmediatePropagation()
       runPlainAction(binding.id)
       return
     }
   }
 
   const bindHotkeys = () => {
-    document.addEventListener('keydown', handleKeyboardShortcuts)
+    document.addEventListener('keydown', handleKeyboardShortcuts, true)
   }
 
   const unbindHotkeys = () => {
-    document.removeEventListener('keydown', handleKeyboardShortcuts)
+    document.removeEventListener('keydown', handleKeyboardShortcuts, true)
   }
 
   return {

@@ -18,6 +18,33 @@
         >...
       </div>
 
+      <div
+        v-if="!isPublishing && (hasAnyRomaji || hasAnyTranslation)"
+        class="mb-4 flex flex-col items-center gap-1.5"
+      >
+        <div class="text-xs text-neutral-500 dark:text-neutral-400">
+          Also contribute to LRCLIB:
+        </div>
+        <div class="flex gap-4">
+          <CheckboxButton
+            v-if="hasAnyRomaji"
+            id="publish-include-romaji"
+            v-model="includeRomaji"
+            name="publish-include-romaji"
+          >
+            <span class="dropdown-label">Romaji</span>
+          </CheckboxButton>
+          <CheckboxButton
+            v-if="hasAnyTranslation"
+            id="publish-include-translation"
+            v-model="includeTranslation"
+            name="publish-include-translation"
+          >
+            <span class="dropdown-label">Translation</span>
+          </CheckboxButton>
+        </div>
+      </div>
+
       <table v-if="isPublishing" class="text-xs table-auto font-mono uppercase">
         <tbody>
           <tr>
@@ -71,6 +98,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import Loading from '~icons/mdi/loading'
 import { useToast } from 'vue-toastification'
 import BaseModal from '@/components/common/BaseModal.vue'
+import CheckboxButton from '@/components/common/CheckboxButton.vue'
+import { serializeLyricsfile, stripRomajiAndTranslation } from '@/utils/lyricsfile.js'
 
 const emit = defineEmits(['close'])
 const props = defineProps({
@@ -78,13 +107,53 @@ const props = defineProps({
     type: Object,
     required: true,
   },
-  lyricsfile: {
+  plainLyrics: {
     type: String,
-    required: true,
+    default: '',
+  },
+  syncedLines: {
+    type: Array,
+    default: () => [],
+  },
+  isInstrumental: {
+    type: Boolean,
+    default: false,
+  },
+  baseDocument: {
+    type: Object,
+    default: null,
   },
 })
 
 const toast = useToast()
+const includeRomaji = ref(false)
+const includeTranslation = ref(false)
+
+const hasAnyRomaji = computed(() => props.syncedLines.some(line => Boolean(line?.romaji)))
+const hasAnyTranslation = computed(() =>
+  props.syncedLines.some(line => Boolean(line?.translation))
+)
+
+// Only the lines the user explicitly opted into (via the checkboxes above)
+// keep their romaji/translation — by default LRCLIB only gets the original
+// synced lyrics, so personal romaji/translation never gets published unless
+// asked for.
+const lyricsfileToPublish = computed(() => {
+  const lines = stripRomajiAndTranslation(props.syncedLines, {
+    keepRomaji: includeRomaji.value,
+    keepTranslation: includeTranslation.value,
+  })
+
+  return (
+    serializeLyricsfile({
+      track: props.track,
+      plainLyrics: props.plainLyrics,
+      syncedLines: lines,
+      baseDocument: props.baseDocument,
+      isInstrumental: props.isInstrumental,
+    }) || ''
+  )
+})
 const isPublishing = ref(false)
 const progress = ref({
   requestChallenge: 'Pending',
@@ -106,7 +175,7 @@ const publishLyrics = async () => {
     return
   }
 
-  if (!props.lyricsfile?.trim()) {
+  if (!lyricsfileToPublish.value?.trim()) {
     toast.error('Nothing to publish. Please add lyrics content first.')
     return
   }
@@ -119,7 +188,7 @@ const publishLyrics = async () => {
       albumName: props.track.album_name,
       artistName: props.track.artist_name,
       duration: props.track.duration,
-      lyricsfile: props.lyricsfile,
+      lyricsfile: lyricsfileToPublish.value,
     })
 
     toast.success(

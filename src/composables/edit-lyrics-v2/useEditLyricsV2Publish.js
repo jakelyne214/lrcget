@@ -4,7 +4,9 @@ import EditLyricsV2PublishModal from '@/components/library/edit-lyrics-v2/EditLy
 export function useEditLyricsV2Publish({
   audioSource,
   lyricsfileDocument,
-  serializedLyricsfile,
+  plainLyrics,
+  syncedLines,
+  isInstrumental,
   saveLyrics,
 }) {
   const {
@@ -40,7 +42,10 @@ export function useEditLyricsV2Publish({
     patchPublishModalOptions({
       attrs: {
         track: trackData,
-        lyricsfile: serializedLyricsfile.value,
+        plainLyrics: plainLyrics.value,
+        syncedLines: syncedLines.value,
+        isInstrumental: isInstrumental.value,
+        baseDocument: lyricsfileDocument?.value ?? null,
       },
     })
 

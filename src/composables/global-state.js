@@ -6,11 +6,9 @@ const lrclibInstanceState = ref('')
 
 export function useGlobalState() {
   const disableHotkey = () => {
-    console.log('disabled hotkey!')
     isHotkeyState.value = false
   }
   const enableHotkey = () => {
-    console.log('enabled hotkey!')
     isHotkeyState.value = true
   }
   const isHotkey = computed(() => isHotkeyState.value)

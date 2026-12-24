@@ -135,6 +135,14 @@ export function useEditLyricsV2SyncedHotkeys({
       }
 
       event.preventDefault()
+      // Several of these keys (Space, Enter, arrows) are also bound by the
+      // global now-playing player bar. That conflict is normally avoided by
+      // disabling the global bindings while this editor is open, but that
+      // relies on a single shared flag being toggled correctly everywhere —
+      // capturing the event here and stopping it outright means a synced-
+      // editor shortcut can never also trigger the global player's handler
+      // for the same keypress, regardless of that flag's state.
+      event.stopImmediatePropagation()
       clearSelectionIfNeeded()
       runSyncedAction(binding.id)
       return
@@ -142,11 +150,11 @@ export function useEditLyricsV2SyncedHotkeys({
   }
 
   const bindSyncedHotkeys = () => {
-    document.addEventListener('keydown', handleSyncedEditorKeyboardShortcuts)
+    document.addEventListener('keydown', handleSyncedEditorKeyboardShortcuts, true)
   }
 
   const unbindSyncedHotkeys = () => {
-    document.removeEventListener('keydown', handleSyncedEditorKeyboardShortcuts)
+    document.removeEventListener('keydown', handleSyncedEditorKeyboardShortcuts, true)
   }
 
   return {

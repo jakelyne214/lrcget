@@ -4,6 +4,24 @@ All notable changes to this fork are documented here. This project is based on
 [tranxuanthang/lrcget](https://github.com/tranxuanthang/lrcget); only changes made in this fork
 (starting after [jakelyne214/lrcget](https://github.com/jakelyne214/lrcget)) are listed.
 
+## v2.3.2
+
+### Added
+- Automatic romaji/pinyin generation for synced lyrics: a "Generate romaji" button fills in every
+  empty romaji line at once (never touches lines you already wrote), plus a per-line button to
+  generate or regenerate just one line. Japanese goes through a real word segmenter (not a naive
+  mora-by-mora converter), so output is properly word-spaced, uses correct conjugated readings and
+  particle pronunciations (は → "wa", へ → "e"), and writes long vowels as doubled letters instead
+  of macrons. Chinese text gets toned pinyin instead. Script is auto-detected per line.
+- "Also contribute to LRCLIB" Romaji/Translation checkboxes in the publish dialog, unchecked by
+  default — publishing now sends only the original synced lyrics unless you explicitly opt in to
+  also contributing your romaji/translation.
+
+### Fixed
+- Hardened the synced lyrics editor's keyboard shortcuts (Space, Enter, arrow keys) so they can
+  never also trigger the global now-playing player bar's shortcuts for the same keypress, instead
+  of relying only on a single shared flag to keep the two apart.
+
 ## v2.3.1
 
 ### Added

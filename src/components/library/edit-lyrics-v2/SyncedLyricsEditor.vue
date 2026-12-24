@@ -61,6 +61,7 @@
             @snap-end-to-next="handleSnapEndToNext"
             @update-romaji="(idx, value) => emit('update-romaji', idx, value)"
             @update-translation="(idx, value) => emit('update-translation', idx, value)"
+            @auto-romaji-line="idx => emit('auto-romaji-line', idx)"
             @delete-line="handleDeleteLine"
             @start-edit="startEditingLine"
             @save-edit="saveEditingLine"
@@ -188,6 +189,7 @@ const emit = defineEmits([
   'update:modelValue',
   'update-romaji',
   'update-translation',
+  'auto-romaji-line',
   'update:selected-line-index',
   'update:selected-line-indices',
   'play-line',

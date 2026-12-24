@@ -197,6 +197,14 @@
           @click.stop
           @mousedown.stop
         />
+        <button
+          v-if="line?.text"
+          class="shrink-0 p-0.5 rounded text-violet-500 hover:text-violet-700 dark:text-violet-400 dark:hover:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/40"
+          title="Auto-generate romaji for this line"
+          @click.stop="emit('auto-romaji-line', index)"
+        >
+          <Translate class="text-xs" />
+        </button>
       </div>
       <div v-if="showTranslation" class="flex items-center gap-1.5">
         <span
@@ -230,6 +238,7 @@ import Rewind from '~icons/mdi/rewind'
 import Forward from '~icons/mdi/fast-forward'
 import Trash from '~icons/mdi/trash-can'
 import AutoFix from '~icons/mdi/auto-fix'
+import Translate from '~icons/mdi/translate'
 import {
   syncedEditorShortcutBindings,
   withShortcutTitle,
@@ -300,6 +309,7 @@ const emit = defineEmits([
   'rewind-line',
   'update-romaji',
   'update-translation',
+  'auto-romaji-line',
   'forward-line',
   'delete-line',
   'start-edit',

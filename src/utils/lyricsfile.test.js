@@ -3,6 +3,8 @@ import {
   buildMergedLyricsfileForExport,
   normalizeSyncedLine,
   parseLyricsfile,
+  serializeLyricsfile,
+  stripRomajiAndTranslation,
 } from './lyricsfile.js'
 
 describe('normalizeSyncedLine romaji/translation passthrough', () => {
@@ -45,6 +47,53 @@ plain: |
     const parsed = parseLyricsfile(yaml)
     expect(parsed.syncedLines[0].romaji).toBe('horo')
     expect(parsed.syncedLines[0].translation).toBe('hola')
+  })
+})
+
+describe('stripRomajiAndTranslation', () => {
+  const lines = [
+    { text: 'hello', start_ms: 1000, romaji: 'horo', translation: 'hola' },
+    { text: 'world', start_ms: 2000, translation: 'mundo' },
+  ]
+
+  it('removes both fields by default', () => {
+    const result = stripRomajiAndTranslation(lines)
+    expect(result[0]).not.toHaveProperty('romaji')
+    expect(result[0]).not.toHaveProperty('translation')
+    expect(result[1]).not.toHaveProperty('translation')
+    expect(result[0].text).toBe('hello')
+  })
+
+  it('keeps romaji only when keepRomaji is true', () => {
+    const result = stripRomajiAndTranslation(lines, { keepRomaji: true })
+    expect(result[0].romaji).toBe('horo')
+    expect(result[0]).not.toHaveProperty('translation')
+  })
+
+  it('keeps translation only when keepTranslation is true', () => {
+    const result = stripRomajiAndTranslation(lines, { keepTranslation: true })
+    expect(result[0]).not.toHaveProperty('romaji')
+    expect(result[1].translation).toBe('mundo')
+  })
+
+  it('does not mutate the original lines', () => {
+    stripRomajiAndTranslation(lines)
+    expect(lines[0].romaji).toBe('horo')
+    expect(lines[0].translation).toBe('hola')
+  })
+
+  it('serializeLyricsfile omits romaji/translation once stripped', () => {
+    const stripped = stripRomajiAndTranslation(lines)
+    const content = serializeLyricsfile({
+      track: { title: 'T', artist_name: 'A' },
+      plainLyrics: 'hello\nworld',
+      syncedLines: stripped,
+    })
+
+    expect(content).not.toContain('horo')
+    expect(content).not.toContain('hola')
+    expect(content).not.toContain('mundo')
+    expect(content).toContain('hello')
   })
 })
 

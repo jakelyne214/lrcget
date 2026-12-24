@@ -14,6 +14,7 @@ pub mod persistent_entities;
 pub mod player;
 pub mod scanner;
 pub mod state;
+pub mod transliteration;
 pub mod utils;
 pub mod word_segmentation;
 
@@ -1757,6 +1758,11 @@ async fn segment_words(text: String) -> Result<Vec<String>, String> {
     Ok(word_segmentation::segment_words_for_timing(text.as_str()))
 }
 
+#[tauri::command]
+async fn transliterate_line(text: String) -> Result<String, String> {
+    transliteration::transliterate_line(text.as_str()).map_err(|e| e.to_string())
+}
+
 #[tokio::main]
 async fn main() {
     let builder = tauri::Builder::default()
@@ -1829,6 +1835,7 @@ async fn main() {
             refresh_lrclib_lyricsfile,
             read_text_file,
             segment_words,
+            transliterate_line,
         ])
         .setup(|app| {
             let handle = app.handle();
