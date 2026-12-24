@@ -38,7 +38,8 @@
       <SearchResult
         v-if="searchingKeyword"
         :keyword="searchingKeyword"
-        @back="searchingKeyword = null"
+        :origin-track="originTrack"
+        @back="handleBack"
       />
     </Transition>
   </div>
@@ -62,8 +63,26 @@ const props = defineProps({
 const searchingKeyword = ref('')
 const keyword = ref('')
 const inputActive = ref(false)
+// Set when the search was triggered from a specific track's editor (see
+// EditLyricsV2.vue's "Search on LRCLIB" button) so a found result can be
+// inserted straight back into that track instead of asking which one.
+const originTrack = ref(null)
 
 const onSubmit = () => {
+  originTrack.value = null
   searchingKeyword.value = keyword.value
 }
+
+const searchFor = (query, track = null) => {
+  keyword.value = query
+  searchingKeyword.value = query
+  originTrack.value = track ?? null
+}
+
+const handleBack = () => {
+  searchingKeyword.value = null
+  originTrack.value = null
+}
+
+defineExpose({ searchFor })
 </script>

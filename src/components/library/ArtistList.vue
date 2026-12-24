@@ -1,6 +1,14 @@
 <template>
   <div v-show="props.isActive" ref="parentRef" class="p-4 overflow-y-auto h-full">
-    <div :style="{ height: `${totalSize}px`, width: '100%', position: 'relative' }">
+    <div
+      v-if="artistIds.length === 0 && searchValue"
+      class="h-full flex flex-col items-center justify-center text-center text-neutral-500 dark:text-neutral-400"
+    >
+      <Magnify class="text-3xl mb-2 opacity-50" />
+      <div class="text-sm">No artists found for "{{ searchValue }}"</div>
+    </div>
+
+    <div v-else :style="{ height: `${totalSize}px`, width: '100%', position: 'relative' }">
       <div class="w-full">
         <div class="w-full flex">
           <div class="text-xs text-neutral-500 font-bold flex w-full dark:text-neutral-500">
@@ -40,6 +48,7 @@ import { useVirtualizer } from '@tanstack/vue-virtual'
 import { invoke } from '@tauri-apps/api/core'
 import ArtistItem from './artist-list/ArtistItem.vue'
 import ArtistTrackList from './artist-list/ArtistTrackList.vue'
+import Magnify from '~icons/mdi/magnify'
 import { useSearchLibrary } from '@/composables/search-library.js'
 
 const props = defineProps({ isActive: { type: Boolean, default: false } })

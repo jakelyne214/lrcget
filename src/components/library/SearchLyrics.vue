@@ -180,7 +180,6 @@
 
 <script setup>
 import { invoke } from '@tauri-apps/api/core'
-import { open } from '@tauri-apps/plugin-shell'
 import { computed, ref, onMounted } from 'vue'
 import Loading from '~icons/mdi/loading'
 import Eye from '~icons/mdi/eye'
@@ -189,8 +188,10 @@ import Google from '~icons/mdi/google'
 import { useToast } from 'vue-toastification'
 import Preview from './search-lyrics/Preview.vue'
 import { useModal } from 'vue-final-modal'
+import { useExternalLyricsSearch } from '@/composables/external-lyrics-search.js'
 
 const toast = useToast()
+const { searchOnGoogle: openGoogleSearch } = useExternalLyricsSearch()
 const props = defineProps({ searchingTrack: { type: Object, default: null } })
 const emit = defineEmits(['close'])
 
@@ -226,17 +227,7 @@ const humanDuration = seconds => {
   return new Date(seconds * 1000).toISOString().slice(14, 19)
 }
 
-const searchOnGoogle = async () => {
-  const query = [artistName.value, title.value, 'lyrics'].filter(Boolean).join(' ')
-  const url = `https://www.google.com/search?q=${encodeURIComponent(query)}`
-
-  try {
-    await open(url)
-  } catch (error) {
-    console.error(error)
-    toast.error('Could not open the browser. Please try again.')
-  }
-}
+const searchOnGoogle = () => openGoogleSearch(artistName.value, title.value)
 
 const doSearchLyrics = async () => {
   loading.value = true

@@ -10,15 +10,15 @@ LRCGET is the official client of [LRCLIB](https://lrclib.net) service.
 
 This is a personal fork of [tranxuanthang/lrcget](https://github.com/tranxuanthang/lrcget) (via [jakelyne214/lrcget](https://github.com/jakelyne214/lrcget)) with additional features and fixes — see [CHANGELOG.md](CHANGELOG.md) for details.
 
-🎉 Latest version: v2.3.0
+🎉 Latest version: v2.3.1
 
 Visit the [release page](https://github.com/jakelyne214/lrcget/releases) to download.
 
 ### Windows
 
-EXE installer (recommended): [LRCGET_2.3.0_x64-setup.exe](https://github.com/jakelyne214/lrcget/releases/download/v2.3.0/LRCGET_2.3.0_x64-setup.exe)
+EXE installer (recommended): [LRCGET_2.3.1_x64-setup.exe](https://github.com/jakelyne214/lrcget/releases/download/v2.3.1/LRCGET_2.3.1_x64-setup.exe)
 
-MSI installer: [LRCGET_2.3.0_x64_en-US.msi](https://github.com/jakelyne214/lrcget/releases/download/v2.3.0/LRCGET_2.3.0_x64_en-US.msi)
+MSI installer: [LRCGET_2.3.1_x64_en-US.msi](https://github.com/jakelyne214/lrcget/releases/download/v2.3.1/LRCGET_2.3.1_x64_en-US.msi)
 
 Linux and macOS builds are not currently produced for this fork.
 

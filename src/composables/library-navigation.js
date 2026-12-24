@@ -12,6 +12,13 @@ export function useLibraryNavigation() {
     pendingNavigation.value = { type: 'artist', id }
   }
 
+  // originTrack (optional): { type: 'library'|'file', id?, file_path, duration, title,
+  // artist_name, album_name } — when set, picking a result in the LRCLIB search view
+  // skips the track picker and opens that exact track's editor with the found lyrics.
+  const navigateToLrclibSearch = (query, originTrack = null) => {
+    pendingNavigation.value = { type: 'lrclib-search', query, originTrack }
+  }
+
   const clearNavigation = () => {
     pendingNavigation.value = null
   }
@@ -20,6 +27,7 @@ export function useLibraryNavigation() {
     pendingNavigation,
     navigateToAlbum,
     navigateToArtist,
+    navigateToLrclibSearch,
     clearNavigation,
   }
 }

@@ -41,18 +41,54 @@
         >
           Mark as instrumental
         </button>
+        <button
+          class="button button-normal px-2 py-1 text-xs rounded-full inline-flex items-center gap-1"
+          title="Search for this song's lyrics on LRCLIB"
+          @click="emit('search-on-lrclib')"
+        >
+          <Web class="text-sm" />
+          Search on LRCLIB
+        </button>
+        <button
+          class="button button-normal px-2 py-1 text-xs rounded-full inline-flex items-center gap-1"
+          title="Open a Google search for this song's lyrics"
+          @click="searchOnGoogle(artistName, title)"
+        >
+          <Google class="text-sm" />
+          Search on Google
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import Web from '~icons/mdi/web'
+import Google from '~icons/mdi/google'
+import { useExternalLyricsSearch } from '@/composables/external-lyrics-search.js'
+
 defineProps({
   canImportFromPlain: {
     type: Boolean,
     default: false,
   },
+  title: {
+    type: String,
+    default: '',
+  },
+  artistName: {
+    type: String,
+    default: '',
+  },
 })
 
-const emit = defineEmits(['import-lines-from-plain', 'import-lrc-file', 'paste-lrc', 'add-line-at', 'mark-as-instrumental'])
+const emit = defineEmits([
+  'import-lines-from-plain',
+  'import-lrc-file',
+  'paste-lrc',
+  'add-line-at',
+  'mark-as-instrumental',
+  'search-on-lrclib',
+])
+const { searchOnGoogle } = useExternalLyricsSearch()
 </script>

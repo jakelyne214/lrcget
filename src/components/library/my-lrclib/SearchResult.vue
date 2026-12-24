@@ -119,6 +119,12 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  // { type: 'library'|'file', id?, file_path, duration, title, artist_name, album_name }
+  // Set when this search came from a specific track's editor — see MyLrclib.vue.
+  originTrack: {
+    type: Object,
+    default: null,
+  },
 })
 
 defineEmits(['back'])
@@ -262,6 +268,13 @@ const setShowingTrack = async track => {
 }
 
 const proceedToAssociateTrackModal = (track, result) => {
+  if (props.originTrack) {
+    // We already know which track this search was for — skip the picker and
+    // go straight to its editor with the found lyrics loaded.
+    openEditLyricsV2WithOriginTrack(result)
+    return
+  }
+
   // Set the data and open associate modal
   associateModalLrclibTrack.value = track
   associateModalLyricsfileId.value = result.lyricsfileId
@@ -328,6 +341,27 @@ const openEditLyricsV2WithFile = fileMetadata => {
     content: associateModalInitialLyricsfile.value,
   }
   // trackId is null for file-based tracks (not library tracks)
+  editingTrackId.value = null
+  openEditLyricsV2Modal()
+}
+
+const openEditLyricsV2WithOriginTrack = result => {
+  const origin = props.originTrack
+  editingAudioSource.value = {
+    type: origin.type,
+    id: origin.type === 'library' ? origin.id : undefined,
+    file_path: origin.file_path,
+    duration: origin.duration,
+    title: origin.title,
+    artist_name: origin.artist_name,
+    album_name: origin.album_name,
+  }
+  editingLyricsfile.value = {
+    id: result.lyricsfileId,
+    content: result.lyricsfile,
+  }
+  // trackId stays null here too, same as the normal associate-track flow — the
+  // user still verifies and hits Save in the editor before anything persists.
   editingTrackId.value = null
   openEditLyricsV2Modal()
 }

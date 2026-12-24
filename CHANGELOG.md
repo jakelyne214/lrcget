@@ -4,6 +4,25 @@ All notable changes to this fork are documented here. This project is based on
 [tranxuanthang/lrcget](https://github.com/tranxuanthang/lrcget); only changes made in this fork
 (starting after [jakelyne214/lrcget](https://github.com/jakelyne214/lrcget)) are listed.
 
+## v2.3.1
+
+### Added
+- "Search on LRCLIB" and "Search on Google" buttons in the lyrics editor's empty state. LRCLIB
+  search happens in-app (same as the LRCLIB tab, auto-filled with "Artist - Title"); if you pick a
+  result, it opens straight back into that same track's editor instead of asking which track to
+  associate it with. Google search opens an external browser search, for when LRCLIB has nothing.
+- Colored "R"/"T" badges plus distinct violet/sky colors for the Romaji/Translation toggles and
+  per-line fields, so the two are never confused — an empty field blinks with a bright glow, a
+  filled one goes quiet/muted, making it obvious at a glance which lines still need attention.
+- "No tracks/albums/artists found" message when a search in any of those tabs returns nothing,
+  instead of silently showing an empty screen.
+
+### Fixed
+- Big "Save" button in the lyrics editor always reads "Save", even when an export format is
+  checked (it still exports too — the label just no longer changes).
+- A fixed-parameter-name bug in the shared search composable that silently no-op'd one of its
+  internal updates (harmless in practice, but a real bug).
+
 ## v2.3.0
 
 ### Added

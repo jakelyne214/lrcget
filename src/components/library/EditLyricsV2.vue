@@ -55,7 +55,11 @@
       <div v-if="activeTab === 'synced'" class="inline-flex gap-1 ml-2">
         <button
           class="button text-xs px-2.5 h-8 rounded-full"
-          :class="showRomaji ? 'button-primary' : 'button-normal'"
+          :class="
+            showRomaji
+              ? 'bg-violet-500 text-white hover:bg-violet-600 dark:bg-violet-600 dark:hover:bg-violet-500'
+              : 'button-normal'
+          "
           title="Show/edit romaji per line"
           @click="showRomaji = !showRomaji"
         >
@@ -63,7 +67,11 @@
         </button>
         <button
           class="button text-xs px-2.5 h-8 rounded-full"
-          :class="showTranslation ? 'button-primary' : 'button-normal'"
+          :class="
+            showTranslation
+              ? 'bg-sky-500 text-white hover:bg-sky-600 dark:bg-sky-600 dark:hover:bg-sky-500'
+              : 'button-normal'
+          "
           title="Show/edit translation per line"
           @click="showTranslation = !showTranslation"
         >
@@ -134,16 +142,21 @@
         :model-value="plainLyrics"
         :font-size="codemirrorStyle.fontSize"
         :synced-lines="syncedLines"
+        :title="audioSource.title"
+        :artist-name="audioSource.artist_name"
         @update:model-value="updatePlainLyrics"
         @change-font-size="changeCodemirrorFontSizeBy"
         @reset-font-size="resetCodemirrorFontSize"
         @mark-as-instrumental="setInstrumental(true)"
+        @search-on-lrclib="handleSearchOnLrclib"
       />
 
       <SyncedLyricsEditor
         v-else
         :model-value="syncedLines"
         :can-import-from-plain="hasPlainLyrics"
+        :title="audioSource.title"
+        :artist-name="audioSource.artist_name"
         :selected-line-index="selectedSyncedLineIndex"
         :selected-line-indices="selectedSyncedLineIndices"
         :progress-ms="progressMs"
@@ -176,6 +189,7 @@
         @word-timing-edited="handleWordTimingEdited"
         @update-line-text="handleUpdateLineText"
         @mark-as-instrumental="setInstrumental(true)"
+        @search-on-lrclib="handleSearchOnLrclib"
       />
     </div>
   </BaseModal>
@@ -202,6 +216,7 @@ import { useEditLyricsV2Playback } from '@/composables/edit-lyrics-v2/useEditLyr
 import { useEditLyricsV2Export } from '@/composables/edit-lyrics-v2/useEditLyricsV2Export.js'
 import { useEditLyricsV2SyncedHotkeys } from '@/composables/edit-lyrics-v2/useEditLyricsV2SyncedHotkeys.js'
 import { useGlobalState } from '@/composables/global-state.js'
+import { useLibraryNavigation } from '@/composables/library-navigation.js'
 import { usePlayer } from '@/composables/player.js'
 import { open } from '@tauri-apps/plugin-dialog'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
@@ -536,6 +551,22 @@ const { open: openShortcutsModal, close: closeShortcutsModal } = useModal({
   },
 })
 
+// Set right before handleClose() when the close was triggered by "Search on
+// LRCLIB", so the navigation only actually fires once the editor is confirmed
+// to be closing — not if the user cancels an unsaved-changes prompt.
+const pendingLrclibRequest = ref(null) // { query, originTrack } | null
+
+const performClose = () => {
+  if (pendingLrclibRequest.value) {
+    navigateToLrclibSearch(
+      pendingLrclibRequest.value.query,
+      pendingLrclibRequest.value.originTrack
+    )
+    pendingLrclibRequest.value = null
+  }
+  emit('close')
+}
+
 const { open: openConfirmModal, close: closeConfirmModal } = useModal({
   component: ConfirmModal,
   attrs: {
@@ -545,10 +576,11 @@ const { open: openConfirmModal, close: closeConfirmModal } = useModal({
     cancelText: 'Cancel',
     onConfirm() {
       closeConfirmModal()
-      emit('close')
+      performClose()
     },
     onCancel() {
       closeConfirmModal()
+      pendingLrclibRequest.value = null
     },
   },
 })
@@ -557,8 +589,33 @@ const handleClose = () => {
   if (isDirty.value) {
     openConfirmModal()
   } else {
-    emit('close')
+    performClose()
   }
+}
+
+const { navigateToLrclibSearch } = useLibraryNavigation()
+
+// "Search on LRCLIB" acts just like switching to the app's own LRCLIB tab and
+// typing the query there, so the editor needs to get out of the way first.
+// The track is carried along too, so picking a result there goes straight
+// back into editing this same track instead of asking which one.
+const handleSearchOnLrclib = () => {
+  const query = [props.audioSource.artist_name, props.audioSource.title]
+    .filter(Boolean)
+    .join(' - ')
+  pendingLrclibRequest.value = {
+    query,
+    originTrack: {
+      type: props.audioSource.type,
+      id: props.audioSource.id,
+      file_path: props.audioSource.file_path,
+      duration: props.audioSource.duration,
+      title: props.audioSource.title,
+      artist_name: props.audioSource.artist_name,
+      album_name: props.audioSource.album_name,
+    },
+  }
+  handleClose()
 }
 
 const modalTitle = computed(() => {

@@ -21,7 +21,7 @@
 
         <ArtistList ref="artistListRef" :is-active="activeTab === 'artists'" />
 
-        <MyLrclib :is-active="activeTab === 'my-lrclib'" />
+        <MyLrclib ref="myLrclibRef" :is-active="activeTab === 'my-lrclib'" />
       </div>
 
       <LyricsSidePanel
@@ -128,6 +128,7 @@ const scanResult = ref(null)
 const activeTab = ref('tracks')
 const albumListRef = ref(null)
 const artistListRef = ref(null)
+const myLrclibRef = ref(null)
 let unlistenScanProgress = null
 let unlistenScanComplete = null
 
@@ -191,6 +192,10 @@ watch(pendingNavigation, async nav => {
     activeTab.value = 'artists'
     await nextTick()
     artistListRef.value?.openArtistById(nav.id)
+  } else if (nav.type === 'lrclib-search') {
+    activeTab.value = 'my-lrclib'
+    await nextTick()
+    myLrclibRef.value?.searchFor(nav.query, nav.originTrack)
   }
 
   clearNavigation()

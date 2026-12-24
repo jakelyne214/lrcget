@@ -120,11 +120,14 @@
     <SyncedLyricsEmptyState
       v-if="modelValue.length === 0"
       :can-import-from-plain="canImportFromPlain"
+      :title="title"
+      :artist-name="artistName"
       @import-lines-from-plain="handleImportLinesFromPlain"
       @import-lrc-file="emit('import-lrc-file')"
       @paste-lrc="emit('paste-lrc')"
       @add-line-at="handleAddLineAt"
       @mark-as-instrumental="handleMarkAsInstrumental"
+      @search-on-lrclib="emit('search-on-lrclib')"
     />
   </div>
 </template>
@@ -158,6 +161,14 @@ const props = defineProps({
   canImportFromPlain: {
     type: Boolean,
     default: false,
+  },
+  title: {
+    type: String,
+    default: '',
+  },
+  artistName: {
+    type: String,
+    default: '',
   },
   progressMs: {
     type: Number,
@@ -201,6 +212,7 @@ const emit = defineEmits([
   'word-timing-edited',
   'update-line-text',
   'mark-as-instrumental',
+  'search-on-lrclib',
 ])
 
 const hoveredLineIndex = ref(null)

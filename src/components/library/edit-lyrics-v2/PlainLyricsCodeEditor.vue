@@ -55,9 +55,12 @@
     <PlainLyricsEmptyState
       v-if="shouldShowEmptyState"
       :can-import-from-synced="canImportFromSynced"
+      :title="title"
+      :artist-name="artistName"
       @import-lines-from-synced="handleImportFromSynced"
       @add-line-manually="handleAddLineManually"
       @mark-as-instrumental="handleMarkAsInstrumental"
+      @search-on-lrclib="emit('search-on-lrclib')"
     />
   </div>
 </template>
@@ -90,6 +93,14 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  title: {
+    type: String,
+    default: '',
+  },
+  artistName: {
+    type: String,
+    default: '',
+  },
 })
 
 const emit = defineEmits([
@@ -98,6 +109,7 @@ const emit = defineEmits([
   'reset-font-size',
   'import-lines-from-synced',
   'mark-as-instrumental',
+  'search-on-lrclib',
 ])
 
 const cmContainer = ref(null)

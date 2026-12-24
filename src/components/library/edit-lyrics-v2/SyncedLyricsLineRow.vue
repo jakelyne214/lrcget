@@ -178,24 +178,46 @@
       v-if="showRomaji || showTranslation"
       class="flex flex-col gap-1 pl-[10rem] pr-[9rem] pb-1.5 -mt-1"
     >
-      <input
-        v-if="showRomaji"
-        v-model="romajiProxy"
-        type="text"
-        placeholder="Romaji"
-        class="w-full text-xs italic px-2 py-0.5 rounded bg-transparent border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 focus:border-neutral-300 dark:focus:border-neutral-600 outline-none text-neutral-500 dark:text-neutral-400"
-        @click.stop
-        @mousedown.stop
-      />
-      <input
-        v-if="showTranslation"
-        v-model="translationProxy"
-        type="text"
-        placeholder="Translation"
-        class="w-full text-xs px-2 py-0.5 rounded bg-transparent border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 focus:border-neutral-300 dark:focus:border-neutral-600 outline-none text-hoa-1300 dark:text-hoa-700"
-        @click.stop
-        @mousedown.stop
-      />
+      <div v-if="showRomaji" class="flex items-center gap-1.5">
+        <span
+          class="shrink-0 w-4 h-4 flex items-center justify-center text-[0.6rem] font-bold rounded bg-violet-500 text-white"
+          title="Romaji"
+          >R</span
+        >
+        <input
+          v-model="romajiProxy"
+          type="text"
+          placeholder="Romaji"
+          class="w-full text-xs italic px-2 py-0.5 rounded bg-transparent border border-transparent hover:border-violet-300 dark:hover:border-violet-700 focus:border-violet-400 dark:focus:border-violet-600 outline-none"
+          :class="
+            romajiProxy
+              ? 'text-neutral-500 dark:text-neutral-400'
+              : 'font-bold placeholder:font-bold placeholder:opacity-100 placeholder:text-violet-700 dark:placeholder:text-violet-300 glow-empty-romaji'
+          "
+          @click.stop
+          @mousedown.stop
+        />
+      </div>
+      <div v-if="showTranslation" class="flex items-center gap-1.5">
+        <span
+          class="shrink-0 w-4 h-4 flex items-center justify-center text-[0.6rem] font-bold rounded bg-sky-500 text-white"
+          title="Translation"
+          >T</span
+        >
+        <input
+          v-model="translationProxy"
+          type="text"
+          placeholder="Translation"
+          class="w-full text-xs px-2 py-0.5 rounded bg-transparent border border-transparent hover:border-sky-300 dark:hover:border-sky-700 focus:border-sky-400 dark:focus:border-sky-600 outline-none"
+          :class="
+            translationProxy
+              ? 'text-neutral-500 dark:text-neutral-400'
+              : 'font-bold placeholder:font-bold placeholder:opacity-100 placeholder:text-sky-700 dark:placeholder:text-sky-300 glow-empty-translation'
+          "
+          @click.stop
+          @mousedown.stop
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -437,3 +459,47 @@ defineExpose({
   rowElement,
 })
 </script>
+
+<style scoped>
+/* Romaji/translation inputs blink with a bright glow while still empty, and
+   go quiet/dark the moment they have content — so a filled-in line never
+   looks like one that still needs attention, and can't be glanced over and
+   typed into by mistake. */
+@keyframes glow-pulse-romaji {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1.5px rgba(167, 139, 250, 0.5),
+      0 0 8px rgba(167, 139, 250, 0.5);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(167, 139, 250, 1),
+      0 0 18px rgba(167, 139, 250, 0.95),
+      0 0 30px rgba(167, 139, 250, 0.6);
+  }
+}
+
+@keyframes glow-pulse-translation {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1.5px rgba(56, 189, 248, 0.5),
+      0 0 8px rgba(56, 189, 248, 0.5);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(56, 189, 248, 1),
+      0 0 18px rgba(56, 189, 248, 0.95),
+      0 0 30px rgba(56, 189, 248, 0.6);
+  }
+}
+
+.glow-empty-romaji {
+  animation: glow-pulse-romaji 2.2s ease-in-out infinite;
+}
+
+.glow-empty-translation {
+  animation: glow-pulse-translation 2.2s ease-in-out infinite;
+}
+</style>
